@@ -1,0 +1,20 @@
+# Maxfiy sozlamalar
+config/config.yaml
+.env
+
+# Loglar va bazalar
+*.log
+logs/
+*.db
+*.sqlite
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db

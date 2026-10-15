@@ -1,0 +1,33 @@
+# DeviceGuard konfiguratsiya namunasi
+# Nusxa oling: config.yaml  (config.yaml GitHub'ga yuklanmaydi!)
+
+general:
+  log_level: INFO            # DEBUG | INFO | WARNING | ERROR
+  log_path: "C:\\ProgramData\\DeviceGuard\\logs"
+  database: "C:\\ProgramData\\DeviceGuard\\deviceguard.db"
+
+policy:
+  mode: alert                # log_only | alert | block
+  unknown_device_action: alert
+  allowed_classes:           # har doim ruxsat etiladigan qurilma klasslari
+    - Keyboard
+    - Mouse
+  critical_classes:          # begona bo'lsa CRITICAL
+    - HIDClass
+    - Keyboard
+
+alerts:
+  telegram:
+    enabled: true
+    bot_token: "BOT_TOKEN_SHU_YERGA"
+    chat_id: "ADMIN_CHAT_ID"
+  email:
+    enabled: false
+    smtp_host: "smtp.example.com"
+    smtp_port: 587
+    username: "alerts@example.com"
+    password: "PAROL"
+    to: ["admin@example.com"]
+  windows_toast:
+    enabled: true
+  retry_queue: true          # internet yo'q bo'lsa xabarni navbatga qo'yish
