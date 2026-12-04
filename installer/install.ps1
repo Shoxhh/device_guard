@@ -1,4 +1,5 @@
 # DeviceGuard o'rnatuvchisi. install.bat orqali (Administrator) ishga tushiring yoki:
+#   install.bat yonida kalit.txt bo'lsa (ichida agent kaliti), hech narsa so'ramaydi
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -ServerUrl http://192.168.1.10:8800 -AgentKey KALIT
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -BotToken 123:ABC -ChatId 123456789
 #
@@ -21,6 +22,8 @@ param(
     [switch]$NoLearn
 )
 $ErrorActionPreference = "Stop"
+# Markaziy veb-panel (Lightsail). Boshqa server uchun: -ServerUrl https://...
+$DefaultServerUrl = "https://16-178-64-113.sslip.io"
 
 function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 
@@ -79,8 +82,15 @@ if ($ConfigFile) {
 } elseif ((Test-Path $Cfg) -and -not $BotToken -and -not $ServerUrl) {
     Write-Host "  mavjud config saqlandi"
 } else {
+    # Kalit: -AgentKey yoki o'rnatuvchi yonidagi kalit.txt (ochiq zip'ga kalit qo'yilmaydi)
+    $keyFile = Join-Path $Here "kalit.txt"
+    if (-not $AgentKey -and (Test-Path $keyFile)) {
+        $AgentKey = ([IO.File]::ReadAllText($keyFile)).Trim()
+        Write-Host "  agent kaliti kalit.txt dan olindi"
+    }
     if (-not $ServerUrl -and -not $BotToken) {
-        $ServerUrl = Read-Host "Veb-panel manzili (masalan http://192.168.1.10:8800), bo'sh qoldirsangiz Telegram"
+        $ServerUrl = $DefaultServerUrl
+        Write-Host "  veb-panel: $ServerUrl"
     }
     if ($ServerUrl -and -not $AgentKey) { $AgentKey = Read-Host "Agent kaliti (serverdagi server.agent_key)" }
     if (-not $ServerUrl -and -not $BotToken) {

@@ -24,3 +24,4 @@ build/
 dist/
 .venv-build/
 lab/vm-results/
+kalit.txt
