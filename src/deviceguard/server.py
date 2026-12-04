@@ -241,6 +241,17 @@ class Hub:
             events = [dict(r) for r in self.db.execute(
                 "SELECT e.*, a.host FROM events e JOIN agents a ON a.id=e.agent_id "
                 "ORDER BY e.id DESC LIMIT ?", (events_limit,))]
+            hourly_rows = self.db.execute(
+                "SELECT substr(received,1,13) AS h, COUNT(*) AS n, "
+                "SUM(severity IN ('HIGH','CRITICAL') AND event!='DEVICE_DISCONNECTED') AS bad "
+                "FROM events WHERE received>=? GROUP BY h", (day,)).fetchall()
+        by_hour = {r["h"]: (r["n"], r["bad"] or 0) for r in hourly_rows}
+        top = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        hourly = []
+        for i in range(23, -1, -1):
+            t = top - timedelta(hours=i)
+            n, bad = by_hour.get(t.isoformat()[:13], (0, 0))
+            hourly.append({"hour": t.isoformat(timespec="seconds"), "events": n, "unknown": bad})
         for a in agents:
             a["online"] = self._online(a["last_seen"])
         return {
@@ -250,7 +261,7 @@ class Hub:
                 "pending": len(pending), "unknown_24h": sum(a["unknown_24h"] for a in agents),
                 "events_24h": sum(a["events_24h"] for a in agents),
             },
-            "agents": agents, "pending": pending, "events": events,
+            "agents": agents, "pending": pending, "events": events, "hourly": hourly,
         }
 
     def computer(self, aid: str) -> dict | None:

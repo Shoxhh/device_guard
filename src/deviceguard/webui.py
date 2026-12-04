@@ -5,204 +5,369 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>DeviceGuard panel</title>
 <style>
 :root{
-  --bg:#f4f6f9;--panel:#fff;--panel-2:#f8fafc;--line:#e3e8ef;--text:#152033;--muted:#5f6b7d;
-  --accent:#2557d6;--accent-ink:#fff;--ok:#16834a;--ok-bg:#e5f5ec;--warn:#b45309;--warn-bg:#fdf1e1;
-  --bad:#c0262d;--bad-bg:#fde8e8;--off:#8a94a6;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --bg:#f5f6fa;--panel:#fff;--panel-2:#f7f8fb;--hover:#f0f2f7;--line:#e6e8ef;--text:#111827;--muted:#6b7280;
+  --accent:#4f46e5;--accent-2:#6366f1;--accent-soft:#eef0ff;--accent-ink:#fff;
+  --ok:#059669;--ok-bg:#e7f8f1;--warn:#c2410c;--warn-bg:#fff1e6;--bad:#dc2626;--bad-bg:#fdecec;--off:#9ca3af;
+  --shadow:0 1px 2px rgba(17,24,39,.04),0 4px 16px rgba(17,24,39,.05);--radius:14px;--side:244px;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#0f141b;--panel:#171e28;--panel-2:#1c2431;--line:#283243;--text:#e6ebf2;--muted:#95a1b3;
-  --accent:#5b8cff;--accent-ink:#0b1020;--ok:#4cc38a;--ok-bg:#12301f;--warn:#f0a44b;--warn-bg:#352612;
-  --bad:#ff6b6b;--bad-bg:#3a1719;--off:#6b7587;--shadow:none;
-}}
+:root[data-theme=dark]{
+  --bg:#0b0f17;--panel:#121826;--panel-2:#161d2d;--hover:#1b2335;--line:#232c3f;--text:#e8ecf4;--muted:#8b95a9;
+  --accent:#818cf8;--accent-2:#a5b4fc;--accent-soft:#1f2342;--accent-ink:#0b0f17;
+  --ok:#34d399;--ok-bg:#0f2a22;--warn:#fb923c;--warn-bg:#2d1c10;--bad:#f87171;--bad-bg:#2e1416;--off:#64748b;
+  --shadow:0 1px 0 rgba(255,255,255,.02);
+}
 *{box-sizing:border-box}
 html,body{overflow-x:hidden}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button{font:inherit;cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:var(--accent)}
 .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}
 .muted{color:var(--muted)}
-header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
-.bar{max-width:1280px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px}
-.logo svg{color:var(--accent)}
-.bar .sp{flex:1}
-.live{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
-.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:6px 12px;border-radius:7px}
-.btn:hover{background:var(--panel-2)}
+.ico{width:18px;height:18px;flex:none}
+[hidden]{display:none!important}
+
+/* tugmalar */
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);padding:7px 13px;border-radius:9px;font-weight:500;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--hover)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
 .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.btn.bad{color:var(--bad);border-color:var(--bad)}
+.btn.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.btn.bad:hover{background:var(--bad-bg)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--hover)}
+.btn.icon{padding:7px}
 .btn:disabled{opacity:.5;cursor:default}
-main{max-width:1280px;margin:0 auto;padding:20px 16px 48px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin-bottom:20px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow)}
-.stat .k{color:var(--muted);font-size:12.5px}
-.stat .v{font-size:26px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
-.stat .v small{font-size:14px;color:var(--muted);font-weight:500}
+
+/* login */
+#login{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+#login .hero{background:linear-gradient(135deg,#312e81,#4f46e5 55%,#7c3aed);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between}
+#login .hero h2{font-size:30px;line-height:1.2;margin:0 0 12px;max-width:420px}
+#login .hero p{opacity:.85;max-width:420px;margin:0}
+#login .hero ul{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:10px;opacity:.92}
+#login .hero li{display:flex;gap:10px;align-items:center}
+#login .side{display:grid;place-items:center;padding:24px}
+#login form{width:100%;max-width:370px}
+#login h1{font-size:24px;margin:22px 0 4px}
+.field{display:block;margin-top:16px}
+.field span{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.field input,.field select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+#login .btn{width:100%;justify-content:center;margin-top:22px;padding:11px}
+.err{color:var(--bad);font-size:13px;margin-top:10px;min-height:1em}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16.5px;letter-spacing:-.01em}
+.logo .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:grid;place-items:center;color:#fff}
+@media (max-width:860px){#login{grid-template-columns:1fr}#login .hero{display:none}}
+
+/* karkas */
+.shell{display:grid;grid-template-columns:var(--side) 1fr;min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.sidebar .logo{padding:4px 10px 18px}
+.nav{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:500;border:0;background:none;width:100%;text-align:left}
+.nav:hover{background:var(--hover);color:var(--text)}
+.nav.on{background:var(--accent-soft);color:var(--accent)}
+.nav .n{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:11.5px;padding:0 7px;font-weight:600;min-width:20px;text-align:center}
+.nav .n.soft{background:var(--panel-2);color:var(--muted);border:1px solid var(--line)}
+.sidebar .sp{flex:1}
+.me{display:flex;align-items:center;gap:10px;padding:10px;border-top:1px solid var(--line);margin-top:8px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;text-transform:uppercase;flex:none}
+.me .who{min-width:0;flex:1}
+.me .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me .who small{color:var(--muted)}
+.content{min-width:0}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1320px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:12px}
+.topbar h1{font-size:19px;margin:0;letter-spacing:-.01em}
+.topbar .sp{flex:1}
+.live{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+main{max-width:1320px;margin:0 auto;padding:24px 28px 64px}
+
+/* kartalar */
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:flex-start}
+.stat .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none}
+.stat .k{color:var(--muted);font-size:13px}
+.stat .v{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat .v small{font-size:15px;color:var(--muted);font-weight:500}
+.ic.blue{background:var(--accent-soft);color:var(--accent)}.ic.green{background:var(--ok-bg);color:var(--ok)}
+.ic.orange{background:var(--warn-bg);color:var(--warn)}.ic.red{background:var(--bad-bg);color:var(--bad)}
+.stat.alert{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
 .stat.alert .v{color:var(--bad)}
-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:20px;box-shadow:var(--shadow);overflow:hidden}
-section>h2{margin:0;padding:12px 16px;font-size:14.5px;font-weight:650;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-section>h2 .sp{flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.card>header{padding:14px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.card>header h2{margin:0;font-size:15px;font-weight:650}
+.card>header .sp{flex:1}
+.card .pad{padding:16px 18px}
+.two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .count{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;color:var(--muted);font-weight:500}
-.empty{padding:22px 16px;color:var(--muted);text-align:center}
+.empty{padding:36px 16px;color:var(--muted);text-align:center}
+.empty .big{font-size:15px;color:var(--text);font-weight:600;margin:8px 0 2px}
+.empty svg{color:var(--off)}
+.link{background:none;border:0;color:var(--accent);font-weight:500;padding:0}
+
+/* grafik */
+.chart{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:8px}
+.chart .col{flex:1;display:flex;flex-direction:column-reverse;height:100%;position:relative;border-radius:5px 5px 2px 2px;min-width:0}
+.chart .col:hover{background:var(--hover)}
+.chart .a{background:var(--accent);opacity:.75;border-radius:4px 4px 2px 2px}
+.chart .b{background:var(--bad);border-radius:4px 4px 0 0}
+.chart .col:hover .a{opacity:1}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;margin-top:6px}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tip{position:fixed;z-index:30;background:var(--text);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:7px;pointer-events:none;white-space:nowrap}
+
+/* jadval */
 .tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
-th{font-size:12px;font-weight:600;color:var(--muted);background:var(--panel-2)}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+th{font-size:12px;font-weight:600;color:var(--muted);background:var(--panel-2);text-transform:uppercase;letter-spacing:.03em}
 tbody tr:last-child td{border-bottom:0}
 tr.click{cursor:pointer}
-tr.click:hover td{background:var(--panel-2)}
+tr.click:hover td{background:var(--hover)}
 td.wrap{white-space:normal;min-width:200px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--off);margin-right:7px;vertical-align:middle}
+.host{display:flex;align-items:center;gap:11px}
+.pcico{width:34px;height:34px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);flex:none;position:relative}
+.pcico .st{position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:var(--off);border:2px solid var(--panel)}
+.pcico .st.on{background:var(--ok)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--off);margin-right:7px;vertical-align:middle}
 .dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}
-.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
 .b-INFO,.b-ok{background:var(--ok-bg);color:var(--ok)}
 .b-HIGH,.b-warn{background:var(--warn-bg);color:var(--warn)}
 .b-CRITICAL,.b-bad{background:var(--bad-bg);color:var(--bad)}
-.b-off{background:var(--panel-2);color:var(--muted);border-color:var(--line)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px;padding:14px}
-.card{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;background:var(--panel)}
-.card.CRITICAL{border-left-color:var(--bad)}
-.card h3{margin:0 0 4px;font-size:14.5px;display:flex;gap:8px;align-items:center}
-.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 12px;font-size:13px}
-.card dt{color:var(--muted)}
-.card dd{margin:0;overflow-wrap:anywhere}
-.card .acts{display:flex;gap:8px;flex-wrap:wrap}
-.filters{display:flex;gap:8px;align-items:center;font-weight:400}
-.filters input,.filters select{font:inherit;padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-.seg button{border:0;background:var(--panel);color:var(--muted);padding:5px 10px}
-.seg button.on{background:var(--accent);color:var(--accent-ink)}
-#login{min-height:100vh;display:grid;place-items:center;padding:16px}
-#login form{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px;box-shadow:var(--shadow)}
-#login h1{font-size:19px;margin:12px 0 4px}
-#login label{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 4px}
-#login input{width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}
-#login .btn{width:100%;margin-top:18px;padding:9px}
-.err{color:var(--bad);font-size:13px;margin-top:10px;min-height:1em}
-.drawer-bg{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:10;display:none}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(860px,100%);background:var(--bg);z-index:11;overflow:auto;transform:translateX(100%);transition:transform .2s}
-.drawer.open{transform:none}
-.drawer.open+.drawer-bg,.drawer-bg.open{display:block}
-.drawer .dh{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;gap:12px}
-.drawer .dh h2{margin:0;font-size:17px}
-.drawer .db{padding:16px}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
-.kv div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.b-off{background:var(--panel-2);color:var(--muted);border:1px solid var(--line)}
+.b-acc{background:var(--accent-soft);color:var(--accent)}
+
+/* tasdiq kartalari */
+.reqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:14px;padding:16px}
+.req{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel);position:relative;overflow:hidden}
+.req::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--warn)}
+.req.CRITICAL::before{background:var(--bad)}
+.req h3{margin:0 0 2px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.req dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 14px;font-size:13px}
+.req dt{color:var(--muted)}
+.req dd{margin:0;overflow-wrap:anywhere}
+.req .acts{display:flex;gap:8px;flex-wrap:wrap}
+.mini{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.mini:last-child{border-bottom:0}
+.mini .t{min-width:0;flex:1}
+.mini .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .t small{color:var(--muted)}
+
+/* filtrlar */
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search{position:relative}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);width:16px;height:16px}
+.filters input,.filters select{font:inherit;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);outline:none}
+.search input{padding-left:32px;width:260px}
+.filters input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;color:var(--muted);padding:5px 11px;border-radius:7px;font-weight:500}
+.seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+/* drawer */
+.drawer-bg{position:fixed;inset:0;background:rgba(8,11,20,.5);backdrop-filter:blur(2px);z-index:10;display:none}
+.drawer-bg.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(900px,100%);background:var(--bg);z-index:11;overflow:auto;transform:translateX(100%);transition:transform .22s ease}
+.drawer.open{transform:none;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+.drawer .dh{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line);padding:16px 20px;display:flex;align-items:center;gap:12px}
+.drawer .dh h2{margin:0;font-size:18px}
+.drawer .db{padding:20px;display:grid;gap:16px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kv div{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 13px}
 .kv b{display:block;font-size:12px;color:var(--muted);font-weight:500}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:8px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.show{opacity:1}
-.modal-bg{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:15;display:grid;place-items:center;padding:16px}
-.modal{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:var(--shadow);max-height:100%;overflow:auto}
-.modal h2{margin:0 0 4px;font-size:17px}
-.modal label{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 4px}
-.modal input{width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}
-.modal hr{border:0;border-top:1px solid var(--line);margin:18px 0 4px}
-.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
-[hidden]{display:none!important}
-@media (max-width:640px){.bar .live,.bar .sub,#who{display:none}.stats{grid-template-columns:1fr 1fr}
-  .stat{padding:10px 12px}.stat .v{font-size:22px}.cards{grid-template-columns:1fr;padding:10px}
-  section>h2 .filters{width:100%}.filters input{flex:1;min-width:0}}
+
+/* profil */
+.form-card{max-width:560px}
+.form-card .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.meter{height:5px;border-radius:5px;background:var(--panel-2);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .2s,background .2s}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,10px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.mobnav{display:none}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media (max-width:800px){
+  .shell{grid-template-columns:1fr}.sidebar{display:none}
+  .topbar .in{padding:12px 16px}main{padding:16px 16px 90px}
+  .live span:last-child{display:none}
+  .search input{width:100%}.search{flex:1}
+  .mobnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:9;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .mobnav .nav{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;align-items:center;text-align:center;position:relative}
+  .mobnav .nav .n{position:absolute;top:0;right:calc(50% - 22px);margin:0}
+  .row2{grid-template-columns:1fr}
+}
+@media (max-width:480px){.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:12px;gap:10px}.stat .ic{display:none}.stat .v{font-size:23px}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><symbol id="shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6Z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6Z"/></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+ <symbol id="i-pc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></g></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></g></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g></symbol>
+ <symbol id="i-usb" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v14"/><path d="m9 5 3-3 3 3"/><circle cx="12" cy="19" r="3"/><path d="M12 12 7 9V7M12 14l5-3V9"/></g></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></g></symbol>
+ <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+ <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+ <symbol id="i-out" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></g></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
 
 <div id="login" hidden>
-  <form id="loginForm" autocomplete="on">
-    <div class="logo"><svg width="26" height="26"><use href="#shield"/></svg>DeviceGuard</div>
-    <h1>Boshqaruv paneli</h1>
-    <div class="muted">Administrator sifatida kiring</div>
-    <label for="u">Login</label><input id="u" name="username" autocomplete="username" required>
-    <label for="p">Parol</label><input id="p" name="password" type="password" autocomplete="current-password" required>
-    <button class="btn primary" type="submit">Kirish</button>
-    <div class="err" id="loginErr"></div>
-  </form>
+  <div class="hero">
+    <div class="logo"><span class="mark"><svg class="ico"><use href="#i-shield"/></svg></span>DeviceGuard</div>
+    <div>
+      <h2>USB qurilmalarni bitta joydan boshqaring</h2>
+      <p>Barcha kompyuterlar holati, begona qurilmalar va tasdiq so'rovlari real vaqtda.</p>
+      <ul><li><svg class="ico"><use href="#i-check"/></svg>Begona fleshkalarni darhol bloklash</li>
+        <li><svg class="ico"><use href="#i-check"/></svg>Bir bosishda ruxsat berish yoki rad etish</li>
+        <li><svg class="ico"><use href="#i-check"/></svg>Har bir kompyuter tarixi va hodisalari</li></ul>
+    </div>
+    <small style="opacity:.7">DeviceGuard · boshqaruv paneli</small>
+  </div>
+  <div class="side">
+    <form id="loginForm" autocomplete="on">
+      <div class="logo"><span class="mark"><svg class="ico"><use href="#i-shield"/></svg></span>DeviceGuard</div>
+      <h1>Xush kelibsiz</h1>
+      <div class="muted">Davom etish uchun hisobingizga kiring</div>
+      <label class="field"><span>Login</span><input id="u" name="username" autocomplete="username" required></label>
+      <label class="field"><span>Parol</span><input id="p" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit" id="loginBtn">Kirish</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>
 </div>
 
-<div id="app" hidden>
-<header><div class="bar">
-  <div class="logo"><svg width="24" height="24"><use href="#shield"/></svg>DeviceGuard <span class="muted sub" style="font-weight:400">· boshqaruv paneli</span></div>
-  <div class="sp"></div>
-  <div class="live"><span class="dot on" id="liveDot"></span><span id="liveText">yangilanmoqda</span></div>
-  <span class="muted" id="who"></span>
-  <button class="btn" id="settings" title="Login va parolni almashtirish">Sozlamalar</button>
-  <button class="btn" id="logout">Chiqish</button>
-</div></header>
-<main>
-  <div class="stats">
-    <div class="stat"><div class="k">Kompyuterlar (onlayn / jami)</div><div class="v" id="sOnline">–</div></div>
-    <div class="stat" id="sPendingBox"><div class="k">Tasdiq kutmoqda</div><div class="v" id="sPending">–</div></div>
-    <div class="stat"><div class="k">Begona qurilma hodisalari, 24 soat</div><div class="v" id="sUnknown">–</div></div>
-    <div class="stat"><div class="k">Barcha hodisalar, 24 soat</div><div class="v" id="sEvents">–</div></div>
+<div id="app" class="shell" hidden>
+  <aside class="sidebar">
+    <div class="logo"><span class="mark"><svg class="ico"><use href="#i-shield"/></svg></span>DeviceGuard</div>
+    <nav id="nav"></nav>
+    <div class="sp"></div>
+    <button class="nav" id="theme" type="button"><svg class="ico"><use href="#i-moon"/></svg><span>Qorong'i rejim</span></button>
+    <div class="me"><div class="avatar" id="avatar">A</div>
+      <div class="who"><b id="who">admin</b><small>Administrator</small></div>
+      <button class="btn ghost icon" id="logout" title="Chiqish" aria-label="Chiqish"><svg class="ico"><use href="#i-out"/></svg></button></div>
+  </aside>
+
+  <div class="content">
+    <div class="topbar"><div class="in">
+      <h1 id="title">Umumiy ko'rinish</h1><span class="sp"></span>
+      <div class="live" title="Ma'lumot har 5 soniyada yangilanadi"><span class="dot on" id="liveDot"></span><span id="liveText">yangilanmoqda</span></div>
+      <button class="btn ghost icon" id="themeTop" title="Mavzu" aria-label="Mavzuni almashtirish"><svg class="ico"><use href="#i-moon"/></svg></button>
+    </div></div>
+
+    <main>
+      <!-- UMUMIY -->
+      <div data-view="overview">
+        <div class="grid stats">
+          <div class="stat"><div class="ic blue"><svg class="ico"><use href="#i-pc"/></svg></div><div><div class="k">Onlayn kompyuterlar</div><div class="v" id="sOnline">–</div></div></div>
+          <div class="stat" id="sPendingBox"><div class="ic orange"><svg class="ico"><use href="#i-bell"/></svg></div><div><div class="k">Tasdiq kutmoqda</div><div class="v" id="sPending">–</div></div></div>
+          <div class="stat"><div class="ic red"><svg class="ico"><use href="#i-alert"/></svg></div><div><div class="k">Begona qurilmalar, 24 soat</div><div class="v" id="sUnknown">–</div></div></div>
+          <div class="stat"><div class="ic green"><svg class="ico"><use href="#i-activity"/></svg></div><div><div class="k">Barcha hodisalar, 24 soat</div><div class="v" id="sEvents">–</div></div></div>
+        </div>
+        <div class="grid two">
+          <div class="card"><header><h2>Faollik, oxirgi 24 soat</h2><span class="sp"></span>
+            <span class="legend"><span><i style="background:var(--accent)"></i>Hodisalar</span><span><i style="background:var(--bad)"></i>Begona</span></span></header>
+            <div class="pad"><div class="chart" id="chart"></div><div class="axis" id="axis"></div></div></div>
+          <div class="card"><header><h2>Tasdiq so'rovlari</h2><span class="count" id="ovPendCount">0</span><span class="sp"></span>
+            <button class="link" data-go="approvals">Hammasi</button></header><div id="ovPend"></div></div>
+        </div>
+        <div class="grid two" style="margin-top:16px">
+          <div class="card"><header><h2>So'nggi begona qurilmalar</h2><span class="sp"></span><button class="link" data-go="events" data-bad="1">Hammasi</button></header><div id="ovBad"></div></div>
+          <div class="card"><header><h2>Kompyuterlar</h2><span class="sp"></span><button class="link" data-go="computers">Hammasi</button></header><div id="ovPcs"></div></div>
+        </div>
+      </div>
+
+      <!-- TASDIQLAR -->
+      <div data-view="approvals" hidden>
+        <div class="card"><header><h2>Admin tasdig'ini kutayotgan qurilmalar</h2><span class="count" id="pendingCount">0</span></header>
+          <div class="reqs" id="pending"></div>
+          <div class="empty" id="pendingEmpty"><svg width="40" height="40"><use href="#i-check"/></svg><div class="big">Hammasi joyida</div>Kutilayotgan so'rov yo'q</div></div>
+      </div>
+
+      <!-- KOMPYUTERLAR -->
+      <div data-view="computers" hidden>
+        <div class="card"><header><h2>Kompyuterlar</h2><span class="count" id="agentCount">0</span><span class="sp"></span>
+          <span class="filters">
+            <span class="seg" id="pcSeg"><button data-f="all" class="on">Hammasi</button><button data-f="on">Onlayn</button><button data-f="off">Oflayn</button></span>
+            <span class="search"><svg><use href="#i-search"/></svg><input id="agentQ" placeholder="Nom, foydalanuvchi, IP" aria-label="Kompyuterlarni qidirish"></span>
+          </span></header>
+          <div class="tw"><table>
+            <thead><tr><th>Kompyuter</th><th>Foydalanuvchi</th><th>IP</th><th>Rejim</th><th>Whitelist</th>
+            <th>Begona (24s)</th><th>Hodisalar (24s)</th><th>Versiya</th><th>Oxirgi aloqa</th></tr></thead>
+            <tbody id="agents"></tbody></table></div>
+          <div class="empty" id="agentsEmpty" hidden><svg width="40" height="40"><use href="#i-pc"/></svg><div class="big">Hali kompyuter yo'q</div>
+            DeviceGuard o'rnatilgan kompyuter serverga ulanganda shu yerda paydo bo'ladi.</div></div>
+      </div>
+
+      <!-- HODISALAR -->
+      <div data-view="events" hidden>
+        <div class="card"><header><h2>So'nggi hodisalar</h2><span class="sp"></span>
+          <span class="filters">
+            <span class="seg" id="evSeg"><button data-f="all" class="on">Hammasi</button><button data-f="bad">Begona</button></span>
+            <select id="evHost" aria-label="Kompyuter bo'yicha"><option value="">Barcha kompyuterlar</option></select>
+            <span class="search"><svg><use href="#i-search"/></svg><input id="evQ" placeholder="Qurilma, VID:PID, foydalanuvchi" aria-label="Hodisalarni qidirish"></span>
+          </span></header>
+          <div class="tw"><table>
+            <thead><tr><th>Vaqt</th><th>Kompyuter</th><th>Hodisa</th><th>Qurilma</th><th>VID:PID</th><th>Xavf</th><th>Natija</th><th>Foydalanuvchi</th></tr></thead>
+            <tbody id="events"></tbody></table></div>
+          <div class="empty" id="eventsEmpty" hidden><svg width="40" height="40"><use href="#i-list"/></svg><div class="big">Hodisa yo'q</div>Filtr bo'yicha hech narsa topilmadi</div></div>
+      </div>
+
+      <!-- PROFIL -->
+      <div data-view="profile" hidden>
+        <div class="card form-card"><header><h2>Login va parolni almashtirish</h2></header>
+          <form class="pad" id="acctForm" autocomplete="off">
+            <div class="muted">Saqlangandan keyin boshqa barcha brauzerlardagi kirishlar yopiladi.</div>
+            <label class="field"><span>Joriy parol</span><input id="aCur" type="password" autocomplete="current-password" required></label>
+            <label class="field"><span>Yangi login</span><input id="aUser" autocomplete="username" maxlength="64" required></label>
+            <div class="row2">
+              <label class="field"><span>Yangi parol</span><input id="aNew" type="password" autocomplete="new-password" minlength="8">
+                <div class="meter"><i id="pwMeter"></i></div><div class="hint" id="pwHint">Kamida 8 belgi. O'zgartirmaslik uchun bo'sh qoldiring.</div></label>
+              <label class="field"><span>Yangi parolni qayta kiriting</span><input id="aNew2" type="password" autocomplete="new-password"></label>
+            </div>
+            <div class="err" id="acctErr"></div>
+            <div class="acts"><button class="btn" type="reset" id="acctCancel">Tozalash</button>
+              <button class="btn primary" type="submit" id="acctSave">Saqlash</button></div>
+          </form></div>
+      </div>
+    </main>
   </div>
-
-  <section id="pendingSec">
-    <h2>Admin tasdig'ini kutayotgan qurilmalar <span class="count" id="pendingCount">0</span></h2>
-    <div class="cards" id="pending"></div>
-    <div class="empty" id="pendingEmpty">Kutilayotgan so'rov yo'q</div>
-  </section>
-
-  <section>
-    <h2>Kompyuterlar <span class="count" id="agentCount">0</span><span class="sp"></span>
-      <span class="filters"><input id="agentQ" placeholder="Qidirish: nom, foydalanuvchi, IP" aria-label="Kompyuterlarni qidirish"></span></h2>
-    <div class="tw"><table>
-      <thead><tr><th>Holat</th><th>Kompyuter</th><th>Foydalanuvchi</th><th>IP</th><th>Rejim</th><th>Whitelist</th>
-      <th>Begona (24s)</th><th>Hodisalar (24s)</th><th>Versiya</th><th>Oxirgi aloqa</th></tr></thead>
-      <tbody id="agents"></tbody></table></div>
-    <div class="empty" id="agentsEmpty" hidden>Hali birorta kompyuter ulanmagan. DeviceGuard o'rnatilgan kompyuterning
-      config.yaml faylida <span class="mono">web:</span> bo'limini sozlang.</div>
-  </section>
-
-  <section>
-    <h2>So'nggi hodisalar<span class="sp"></span>
-      <span class="filters">
-        <span class="seg" id="evSeg"><button data-f="all" class="on">Hammasi</button><button data-f="bad">Begona</button></span>
-        <select id="evHost" aria-label="Kompyuter bo'yicha"><option value="">Barcha kompyuterlar</option></select>
-      </span></h2>
-    <div class="tw"><table>
-      <thead><tr><th>Vaqt</th><th>Kompyuter</th><th>Hodisa</th><th>Qurilma</th><th>VID:PID</th><th>Xavf</th><th>Natija</th><th>Foydalanuvchi</th></tr></thead>
-      <tbody id="events"></tbody></table></div>
-    <div class="empty" id="eventsEmpty" hidden>Hodisa yo'q</div>
-  </section>
-</main>
+  <nav class="mobnav" id="mobnav"></nav>
 </div>
 
 <aside class="drawer" id="drawer" aria-label="Kompyuter tafsilotlari">
-  <div class="dh"><span class="dot" id="dDot"></span><h2 id="dTitle"></h2><span class="sp" style="flex:1"></span>
-    <button class="btn bad" id="dForget">Ro'yxatdan o'chirish</button><button class="btn" id="dClose">Yopish</button></div>
+  <div class="dh"><div class="pcico"><svg class="ico"><use href="#i-pc"/></svg><span class="st" id="dDot"></span></div>
+    <div style="min-width:0"><h2 id="dTitle"></h2><div class="muted" id="dSub" style="font-size:12.5px"></div></div><span style="flex:1"></span>
+    <button class="btn bad" id="dForget">Ro'yxatdan o'chirish</button><button class="btn ghost icon" id="dClose" aria-label="Yopish"><svg class="ico"><use href="#i-x"/></svg></button></div>
   <div class="db">
     <div class="kv" id="dKv"></div>
-    <section><h2>Ulangan qurilmalar <span class="count" id="dDevCount">0</span></h2>
+    <div class="card"><header><h2>Ulangan qurilmalar</h2><span class="count" id="dDevCount">0</span></header>
       <div class="tw"><table><thead><tr><th>Qurilma</th><th>Klass</th><th>VID:PID</th><th>Serial</th><th>Holat</th><th>Hozir</th><th>Hodisalar</th><th>Oxirgi marta</th></tr></thead>
-      <tbody id="dDevices"></tbody></table></div></section>
-    <section><h2>Hodisalar</h2>
+      <tbody id="dDevices"></tbody></table></div></div>
+    <div class="card"><header><h2>Hodisalar</h2></header>
       <div class="tw"><table><thead><tr><th>Vaqt</th><th>Hodisa</th><th>Qurilma</th><th>Xavf</th><th>Natija</th><th>Sabab</th></tr></thead>
-      <tbody id="dEvents"></tbody></table></div></section>
+      <tbody id="dEvents"></tbody></table></div></div>
   </div>
 </aside>
 <div class="drawer-bg" id="drawerBg"></div>
-<div class="modal-bg" id="acctBg" hidden>
-  <form class="modal" id="acctForm" role="dialog" aria-modal="true" aria-labelledby="acctTitle" autocomplete="off">
-    <h2 id="acctTitle">Login va parolni almashtirish</h2>
-    <div class="muted">Saqlangandan keyin boshqa barcha brauzerlardagi kirishlar yopiladi.</div>
-    <label for="aCur">Joriy parol</label>
-    <input id="aCur" type="password" autocomplete="current-password" required>
-    <hr>
-    <label for="aUser">Yangi login</label>
-    <input id="aUser" autocomplete="username" maxlength="64" required>
-    <label for="aNew">Yangi parol <span class="muted">(kamida 8 belgi; o'zgartirmaslik uchun bo'sh qoldiring)</span></label>
-    <input id="aNew" type="password" autocomplete="new-password" minlength="8">
-    <label for="aNew2">Yangi parolni qayta kiriting</label>
-    <input id="aNew2" type="password" autocomplete="new-password">
-    <div class="err" id="acctErr"></div>
-    <div class="acts"><button class="btn" type="button" id="acctCancel">Bekor qilish</button>
-      <button class="btn primary" type="submit" id="acctSave">Saqlash</button></div>
-  </form>
-</div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 "use strict";
@@ -210,8 +375,18 @@ const $ = id => document.getElementById(id);
 const EVENT = {DEVICE_CONNECTED:"Ulandi",DEVICE_DISCONNECTED:"Uzildi",DEVICE_PRESENT:"Ulangan (ishga tushganda)",
   ADMIN_APPROVED:"Admin ruxsat berdi",ADMIN_DENIED:"Admin rad etdi"};
 const MODE = {log_only:"faqat log",alert:"ogohlantirish",block:"bloklash"};
+const ACTION = {BLOCKED:"bloklandi",BLOCK_FAILED:"bloklab bo'lmadi",BLOCK_PENDING:"bloklanmoqda",ALLOWED:"ruxsat",LOGGED:"logga yozildi",
+  ALERT_PENDING:"ogohlantirish kutilmoqda",ALERT_SENT:"ogohlantirildi",ALERT_QUEUED:"ogohlantirish navbatda",ALERT_FAILED:"ogohlantirish xatosi",ALERT_WEB:"panelga yuborildi"};
+function act(a){ if(!a) return ""; return String(a).split(/[+, ]+/).map(x=>ACTION[x]||x).join(", "); }
 const STATE = {open:"Kutilmoqda",sent:"Yuborildi, kompyuter javobini kutmoqda"};
-let data = null, evFilter = "all", openAgent = null, timer = null;
+const VIEWS = [
+  {id:"overview",  label:"Umumiy ko'rinish", short:"Umumiy",   icon:"i-home"},
+  {id:"approvals", label:"Tasdiq so'rovlari", short:"Tasdiqlar", icon:"i-bell"},
+  {id:"computers", label:"Kompyuterlar",     short:"Kompyuter", icon:"i-pc"},
+  {id:"events",    label:"Hodisalar",        short:"Hodisalar", icon:"i-list"},
+  {id:"profile",   label:"Profil va parol",  short:"Profil",    icon:"i-user"},
+];
+let data = null, evFilter = "all", pcFilter = "all", openAgent = null, timer = null, view = "overview";
 
 function h(tag, attrs, ...kids){
   const el = document.createElement(tag);
@@ -223,6 +398,8 @@ function h(tag, attrs, ...kids){
   for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
   return el;
 }
+function svg(id, cls){ const s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("class",cls||"ico");
+  const u=document.createElementNS("http://www.w3.org/2000/svg","use"); u.setAttribute("href","#"+id); s.append(u); return s; }
 function fmt(ts){ if(!ts) return "–"; const d=new Date(ts); if(isNaN(d)) return ts;
   return d.toLocaleString("uz-UZ",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 function ago(ts){ if(!ts) return "–"; const s=Math.max(0,(Date.now()-new Date(ts))/1000);
@@ -230,7 +407,44 @@ function ago(ts){ if(!ts) return "–"; const s=Math.max(0,(Date.now()-new Date(
   if(s<86400) return Math.floor(s/3600)+" soat oldin"; return Math.floor(s/86400)+" kun oldin"; }
 function sev(s){ const t={INFO:"xavfsiz",HIGH:"begona",CRITICAL:"kritik"}[s]||s||"–"; return h("span",{class:"badge b-"+(s||"off")},t); }
 function vp(r){ return h("span",{class:"mono"},(r.vid||"?")+":"+(r.pid||"?")); }
-function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),2600); }
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),2800); }
+function emptyRow(text){ return h("div",{class:"empty",style:"padding:24px 16px"},text); }
+function isBad(e){ return e.severity && e.severity!=="INFO" && e.event!=="DEVICE_DISCONNECTED"; }
+
+/* mavzu */
+function applyTheme(t){
+  const dark = t ? t==="dark" : matchMedia("(prefers-color-scheme:dark)").matches;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  for (const b of [$("theme"),$("themeTop")]){ b.querySelector("use").setAttribute("href", dark?"#i-sun":"#i-moon"); }
+  $("theme").querySelector("span").textContent = dark ? "Yorug' rejim" : "Qorong'i rejim";
+}
+function toggleTheme(){ const t = document.documentElement.dataset.theme==="dark" ? "light" : "dark";
+  try{ localStorage.setItem("dg-theme", t); }catch(e){} applyTheme(t); }
+let savedTheme = null; try{ savedTheme = localStorage.getItem("dg-theme"); }catch(e){}
+applyTheme(savedTheme);
+$("theme").addEventListener("click", toggleTheme); $("themeTop").addEventListener("click", toggleTheme);
+
+/* navigatsiya */
+function buildNav(){
+  const mk = (v, mobile) => h("button",{class:"nav",type:"button","data-v":v.id,onclick:()=>go(v.id)},
+    svg(v.icon), h("span",{}, mobile ? v.short : v.label), h("span",{class:"n",hidden:true,"data-n":v.id}));
+  $("nav").replaceChildren(...VIEWS.map(v=>mk(v,false)));
+  $("mobnav").replaceChildren(...VIEWS.map(v=>mk(v,true)));
+}
+function go(v, keepHash){
+  if (!VIEWS.some(x=>x.id===v)) v = "overview";
+  view = v;
+  for (const el of document.querySelectorAll("[data-view]")) el.hidden = el.dataset.view !== v;
+  for (const el of document.querySelectorAll(".nav[data-v]")) el.classList.toggle("on", el.dataset.v===v);
+  $("title").textContent = VIEWS.find(x=>x.id===v).label;
+  if (!keepHash) setHash();
+  if (v==="profile" && data && !$("aUser").value) $("aUser").value = data.admin;
+  window.scrollTo(0,0);
+}
+function setHash(){ const h = "#"+view+(openAgent?"/"+encodeURIComponent(openAgent):"");
+  if (location.hash !== h) history.replaceState(null,"",h); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (!b) return;
+  if (b.dataset.bad){ setEvFilter("bad"); } go(b.dataset.go); });
 
 async function api(path, body){
   const opt = body ? {method:"POST",headers:{"Content-Type":"application/json","X-DeviceGuard":"1"},body:JSON.stringify(body)} : {};
@@ -241,13 +455,14 @@ async function api(path, body){
   return j;
 }
 
-function showLogin(){ clearInterval(timer); timer=null; $("app").hidden=true; $("login").hidden=false; closeDrawer(); closeAcct(); $("u").focus(); }
+function showLogin(){ clearInterval(timer); timer=null; $("app").hidden=true; $("login").hidden=false; closeDrawer(true); $("u").focus(); }
 function showApp(){ $("login").hidden=true; $("app").hidden=false; if(!timer) timer=setInterval(refresh,5000); }
 
 $("loginForm").addEventListener("submit", async e=>{
-  e.preventDefault(); $("loginErr").textContent="";
+  e.preventDefault(); $("loginErr").textContent=""; $("loginBtn").disabled=true;
   try { await api("/api/login",{user:$("u").value,password:$("p").value}); $("p").value=""; showApp(); refresh(); }
   catch(err){ $("loginErr").textContent = err.message; }
+  finally { $("loginBtn").disabled=false; }
 });
 $("logout").addEventListener("click", async ()=>{ try{ await api("/api/logout",{}); }catch(e){} showLogin(); });
 
@@ -256,67 +471,124 @@ async function refresh(){
     data = await api("/api/overview");
     showApp(); render();
     $("liveDot").className="dot on"; $("liveText").textContent="yangilandi "+new Date().toLocaleTimeString("uz-UZ");
-    if (!openAgent && location.hash.startsWith("#pc=")) openAgent = decodeURIComponent(location.hash.slice(4));
     if (openAgent) loadAgent(openAgent, true);
   } catch(e){
     if (e.message !== "401"){ $("liveDot").className="dot"; $("liveText").textContent="server bilan aloqa yo'q"; }
   }
 }
 
+function setBadge(id, n, soft){ for (const el of document.querySelectorAll('[data-n="'+id+'"]')){
+  el.hidden = !n; el.textContent = n; el.classList.toggle("soft", !!soft); } }
+
 function render(){
   const s = data.stats;
-  $("who").textContent = data.admin;
+  if (!$("aUser").value && document.activeElement !== $("aUser")) $("aUser").value = data.admin;
+  $("who").textContent = data.admin; $("avatar").textContent = (data.admin||"A").slice(0,1);
   $("sOnline").replaceChildren(String(s.online), h("small",{}," / "+s.computers));
   $("sPending").textContent = s.pending; $("sPendingBox").classList.toggle("alert", s.pending>0);
   $("sUnknown").textContent = s.unknown_24h; $("sEvents").textContent = s.events_24h;
   document.title = (s.pending ? "("+s.pending+") " : "") + "DeviceGuard panel";
+  setBadge("approvals", s.pending); setBadge("computers", s.computers, true);
+  renderOverview(); renderPending(); renderAgents(); renderEvents();
+}
+
+function renderOverview(){
+  // grafik
+  const hrs = data.hourly || [];
+  const max = Math.max(1, ...hrs.map(x=>x.events));
+  $("chart").replaceChildren(...hrs.map(x => {
+    const ok = x.events - x.unknown;
+    const col = h("div",{class:"col"},
+      h("div",{class:"a",style:"height:"+(ok/max*100)+"%"}),
+      h("div",{class:"b",style:"height:"+(x.unknown/max*100)+"%"}));
+    const hr = new Date(x.hour).toLocaleTimeString("uz-UZ",{hour:"2-digit",minute:"2-digit"});
+    col.addEventListener("mousemove", e => tip(e, hr+" · "+x.events+" hodisa"+(x.unknown?", "+x.unknown+" begona":"")));
+    col.addEventListener("mouseleave", ()=>tip());
+    return col;
+  }));
+  const lab = i => hrs[i] ? new Date(hrs[i].hour).toLocaleTimeString("uz-UZ",{hour:"2-digit",minute:"2-digit"}) : "";
+  $("axis").replaceChildren(h("span",{},lab(0)), h("span",{},lab(12)), h("span",{},"hozir"));
 
   // tasdiqlar
+  $("ovPendCount").textContent = data.pending.length;
+  $("ovPend").replaceChildren(...(data.pending.length ? data.pending.slice(0,5).map(p =>
+    h("div",{class:"mini"}, h("div",{class:"pcico"},svg("i-usb")),
+      h("div",{class:"t"}, h("b",{},p.name||"Noma'lum qurilma"), h("small",{},(p.host||"?")+" · "+ago(p.created))),
+      sev(p.severity))) : [emptyRow("Kutilayotgan so'rov yo'q")]));
+
+  // begona
+  const bad = data.events.filter(isBad).slice(0,6);
+  $("ovBad").replaceChildren(...(bad.length ? bad.map(e =>
+    h("div",{class:"mini"}, h("div",{class:"pcico"},svg("i-usb")),
+      h("div",{class:"t"}, h("b",{},e.name||"?"), h("small",{},e.host+" · "+ago(e.ts))),
+      h("span",{class:"muted",title:e.action||""},act(e.action)))) : [emptyRow("Oxirgi paytda begona qurilma yo'q")]));
+
+  // kompyuterlar
+  const pcs = [...data.agents].sort((a,b)=> (b.online-a.online) || String(b.last_seen).localeCompare(String(a.last_seen))).slice(0,6);
+  $("ovPcs").replaceChildren(...(pcs.length ? pcs.map(a =>
+    h("div",{class:"mini",style:"cursor:pointer",onclick:()=>loadAgent(a.id)}, pcIcon(a),
+      h("div",{class:"t"}, h("b",{},a.host||"?"), h("small",{},(a.username||"–")+" · "+ago(a.last_seen))),
+      a.pending ? h("span",{class:"badge b-warn"},a.pending+" so'rov") : h("span",{class:"badge "+(a.online?"b-ok":"b-off")},a.online?"onlayn":"oflayn"))) :
+    [emptyRow("Hali kompyuter ulanmagan")]));
+}
+const tipEl = h("div",{class:"tip",hidden:true}); document.body.append(tipEl);
+function tip(e, text){ if(!e){ tipEl.hidden=true; return; } tipEl.textContent=text; tipEl.hidden=false;
+  tipEl.style.left=(e.clientX+12)+"px"; tipEl.style.top=(e.clientY-34)+"px"; }
+function pcIcon(a){ return h("div",{class:"pcico"}, svg("i-pc"), h("span",{class:"st"+(a.online?" on":"")})); }
+
+function renderPending(){
   $("pendingCount").textContent = data.pending.length;
   $("pendingEmpty").hidden = data.pending.length>0;
+  $("pending").hidden = !data.pending.length;
   $("pending").replaceChildren(...data.pending.map(p=>{
     const sent = p.state === "sent";
-    const act = (kind,label,cls) => h("button",{class:"btn "+cls,disabled:sent||null,onclick:ev=>decide(p,kind,ev.target)},label);
-    return h("div",{class:"card "+(p.severity||"")},
-      h("h3",{},sev(p.severity), p.name || "Noma'lum qurilma"),
+    const act = (kind,label,cls) => h("button",{class:"btn "+cls,disabled:sent||null,onclick:ev=>decide(p,kind,ev.currentTarget)},label);
+    return h("div",{class:"req "+(p.severity||"")},
+      h("h3",{},p.name || "Noma'lum qurilma", sev(p.severity)),
+      h("div",{class:"muted",style:"font-size:12.5px"},fmt(p.created)," · ",ago(p.created)),
       h("dl",{},
         h("dt",{},"Kompyuter"),h("dd",{},p.host||"?"),
         h("dt",{},"Foydalanuvchi"),h("dd",{},p.username||"–"),
         h("dt",{},"Qurilma"),h("dd",{},h("span",{class:"mono"},p.vid+":"+p.pid+(p.serial?"  "+p.serial:"")),"  ",p.class||""),
-        h("dt",{},"Vaqt"),h("dd",{},fmt(p.created)," (",ago(p.created),")"),
         String(p.action||"").startsWith("BLOCKED") ? [h("dt",{},"Holat"),h("dd",{},h("span",{class:"badge b-bad"},"Bloklangan"))] : null,
         h("dt",{},"So'rov"),h("dd",{},STATE[p.state]||p.state)),
       h("div",{class:"acts"}, act("a","Ruxsat berish","ok"), act("w","Ruxsat + fayllarni kuzatish",""), act("d","Rad etish","bad")));
   }));
+}
 
-  // kompyuterlar
+function renderAgents(){
   const q = $("agentQ").value.trim().toLowerCase();
-  const agents = data.agents.filter(a => !q || [a.host,a.username,a.ip,a.os].join(" ").toLowerCase().includes(q));
+  const agents = data.agents.filter(a => (!q || [a.host,a.username,a.ip,a.os].join(" ").toLowerCase().includes(q))
+    && (pcFilter==="all" || (pcFilter==="on") === !!a.online));
   $("agentCount").textContent = data.agents.length;
-  $("agentsEmpty").hidden = data.agents.length>0;
+  $("agentsEmpty").hidden = agents.length>0;
+  if (data.agents.length && !agents.length) $("agentsEmpty").querySelector(".big").textContent = "Topilmadi";
   $("agents").replaceChildren(...agents.map(a => h("tr",{class:"click",onclick:()=>loadAgent(a.id)},
-    h("td",{},h("span",{class:"dot"+(a.online?" on":"")}), a.online?"onlayn":"oflayn"),
-    h("td",{},h("b",{},a.host||"?"), a.pending ? [" ",h("span",{class:"badge b-warn"},a.pending+" so'rov")] : null,
-      h("div",{class:"muted",style:"font-size:12px"},a.os||"")),
-    h("td",{},a.username||"–"), h("td",{class:"mono"},a.ip||"–"), h("td",{},MODE[a.mode]||a.mode||"–"),
+    h("td",{},h("div",{class:"host"}, pcIcon(a), h("div",{},
+      h("b",{},a.host||"?"), a.pending ? [" ",h("span",{class:"badge b-warn"},a.pending+" so'rov")] : null,
+      h("div",{class:"muted",style:"font-size:12px"},(a.online?"onlayn":"oflayn")+(a.os?" · "+a.os:""))))),
+    h("td",{},a.username||"–"), h("td",{class:"mono"},a.ip||"–"),
+    h("td",{},h("span",{class:"badge "+(a.mode==="block"?"b-acc":"b-off")},MODE[a.mode]||a.mode||"–")),
     h("td",{},a.whitelist ?? "–"),
     h("td",{},a.unknown_24h ? h("span",{class:"badge b-HIGH"},a.unknown_24h) : "0"),
     h("td",{},a.events_24h), h("td",{class:"mono"},a.version||"–"),
     h("td",{title:fmt(a.last_seen)},ago(a.last_seen)))));
+}
 
-  // hodisalar
+function renderEvents(){
   const hosts = [...new Set(data.agents.map(a=>a.host))].sort();
   const sel = $("evHost"), cur = sel.value;
   sel.replaceChildren(h("option",{value:""},"Barcha kompyuterlar"), ...hosts.map(x=>h("option",{value:x},x)));
   sel.value = hosts.includes(cur) ? cur : "";
-  const evs = data.events.filter(e => (evFilter==="all" || (e.severity!=="INFO" && e.event!=="DEVICE_DISCONNECTED"))
-    && (!sel.value || e.host===sel.value));
+  const q = $("evQ").value.trim().toLowerCase();
+  const evs = data.events.filter(e => (evFilter==="all" || isBad(e)) && (!sel.value || e.host===sel.value)
+    && (!q || [e.name,e.vid+":"+e.pid,e.username,e.host,e.class].join(" ").toLowerCase().includes(q)));
   $("eventsEmpty").hidden = evs.length>0;
   $("events").replaceChildren(...evs.map(e => h("tr",{},
     h("td",{title:e.ts},fmt(e.ts)), h("td",{},e.host), h("td",{},EVENT[e.event]||e.event),
     h("td",{},e.name||"?", h("span",{class:"muted"}," ",e.class||"")), h("td",{},vp(e)),
     h("td",{},e.event==="DEVICE_DISCONNECTED"?h("span",{class:"badge b-off"},"–"):sev(e.severity)),
-    h("td",{class:"mono"},e.action||""), h("td",{},e.username||""))));
+    h("td",{title:e.action||""},act(e.action)), h("td",{},e.username||""))));
 }
 
 async function decide(p, kind, btn){
@@ -330,9 +602,11 @@ async function decide(p, kind, btn){
 
 async function loadAgent(id, quiet){
   openAgent = id;
-  let d; try { d = await api("/api/computer?id="+encodeURIComponent(id)); } catch(e){ if(!quiet) toast("Xato: "+e.message); return; }
+  let d; try { d = await api("/api/computer?id="+encodeURIComponent(id)); }
+  catch(e){ if(!quiet) toast("Xato: "+e.message); if (e.message.includes("topilmadi")) closeDrawer(); return; }
   const a = d.agent;
-  $("dDot").className = "dot"+(a.online?" on":""); $("dTitle").textContent = a.host || a.id;
+  $("dDot").className = "st"+(a.online?" on":""); $("dTitle").textContent = a.host || a.id;
+  $("dSub").textContent = (a.online?"onlayn":"oflayn")+" · "+(a.username||"–")+" · "+(a.ip||"");
   const kv = (k,v) => h("div",{},h("b",{},k),v);
   $("dKv").replaceChildren(kv("Holat",a.online?"onlayn":"oflayn"), kv("Foydalanuvchi",a.username||"–"),
     kv("IP",h("span",{class:"mono"},a.ip||"–")), kv("Tizim",a.os||"–"), kv("Rejim",MODE[a.mode]||a.mode||"–"),
@@ -347,27 +621,30 @@ async function loadAgent(id, quiet){
   }));
   $("dEvents").replaceChildren(...d.events.map(e => h("tr",{},
     h("td",{},fmt(e.ts)), h("td",{},EVENT[e.event]||e.event), h("td",{},e.name||"?"," ",vp(e)),
-    h("td",{},e.event==="DEVICE_DISCONNECTED"?"–":sev(e.severity)), h("td",{class:"mono"},e.action||""),
+    h("td",{},e.event==="DEVICE_DISCONNECTED"?"–":sev(e.severity)), h("td",{title:e.action||""},act(e.action)),
     h("td",{class:"wrap"},e.reason||""))));
   $("drawer").classList.add("open"); $("drawerBg").classList.add("open");
-  if (location.hash !== "#pc="+id) history.replaceState(null, "", "#pc="+id);
+  setHash();
 }
-function closeDrawer(){ openAgent=null; $("drawer").classList.remove("open"); $("drawerBg").classList.remove("open");
-  if (location.hash) history.replaceState(null, "", location.pathname); }
-$("dClose").addEventListener("click", closeDrawer);
-$("drawerBg").addEventListener("click", closeDrawer);
+function closeDrawer(silent){ openAgent=null; $("drawer").classList.remove("open"); $("drawerBg").classList.remove("open");
+  if (!silent) setHash(); }
+$("dClose").addEventListener("click", ()=>closeDrawer());
+$("drawerBg").addEventListener("click", ()=>closeDrawer());
 document.addEventListener("keydown", e => { if (e.key==="Escape") closeDrawer(); });
 $("dForget").addEventListener("click", async ()=>{
   if (!openAgent || !confirm("Kompyuter va uning barcha hodisalari paneldan o'chirilsinmi?\nAgent ishlayotgan bo'lsa, keyingi aloqada qayta paydo bo'ladi.")) return;
   try { await api("/api/forget",{agent:openAgent}); closeDrawer(); toast("O'chirildi"); refresh(); } catch(e){ toast("Xato: "+e.message); }
 });
-function openAcct(){ $("acctForm").reset(); $("acctErr").textContent=""; $("aUser").value = data ? data.admin : "";
-  $("acctBg").hidden=false; $("aCur").focus(); }
-function closeAcct(){ $("acctBg").hidden=true; $("acctForm").reset(); }
-$("settings").addEventListener("click", openAcct);
-$("acctCancel").addEventListener("click", closeAcct);
-$("acctBg").addEventListener("click", e => { if (e.target === $("acctBg")) closeAcct(); });
-document.addEventListener("keydown", e => { if (e.key==="Escape" && !$("acctBg").hidden) closeAcct(); });
+
+/* profil */
+function pwScore(p){ let s=0; if(p.length>=8)s++; if(p.length>=12)s++; if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++; if(/\d/.test(p))s++; if(/[^A-Za-z0-9]/.test(p))s++; return s; }
+$("aNew").addEventListener("input", ()=>{ const p=$("aNew").value, s=pwScore(p);
+  const c = ["var(--bad)","var(--bad)","var(--warn)","var(--warn)","var(--ok)","var(--ok)"][s];
+  $("pwMeter").style.width = p ? (Math.max(1,s)/5*100)+"%" : "0"; $("pwMeter").style.background = c;
+  $("pwHint").textContent = !p ? "Kamida 8 belgi. O'zgartirmaslik uchun bo'sh qoldiring." :
+    p.length<8 ? "Juda qisqa" : ["Kuchsiz","Kuchsiz","O'rtacha","Yaxshi","Kuchli","Juda kuchli"][s]; });
+$("acctForm").addEventListener("reset", ()=>{ setTimeout(()=>{ $("acctErr").textContent=""; $("aUser").value = data ? data.admin : "";
+  $("pwMeter").style.width="0"; $("pwHint").textContent="Kamida 8 belgi. O'zgartirmaslik uchun bo'sh qoldiring."; }); });
 $("acctForm").addEventListener("submit", async e=>{
   e.preventDefault(); $("acctErr").textContent="";
   const user=$("aUser").value.trim(), pw=$("aNew").value;
@@ -376,15 +653,29 @@ $("acctForm").addEventListener("submit", async e=>{
   if (data && user===data.admin && !pw){ $("acctErr").textContent="Hech narsa o'zgarmadi"; return; }
   $("acctSave").disabled=true;
   try { const r = await api("/api/account",{current:$("aCur").value,user,password:pw});
-    closeAcct(); toast("Saqlandi. Login: "+r.user); refresh(); }
+    $("acctForm").reset(); toast("Saqlandi. Login: "+r.user); refresh(); }
   catch(err){ if (err.message !== "401") $("acctErr").textContent = err.message; }
   finally { $("acctSave").disabled=false; }
 });
-$("agentQ").addEventListener("input", ()=> data && render());
-$("evHost").addEventListener("change", ()=> data && render());
-$("evSeg").addEventListener("click", e => { const f=e.target.dataset.f; if(!f) return; evFilter=f;
-  for (const b of $("evSeg").children) b.classList.toggle("on", b.dataset.f===f); render(); });
 
+/* filtrlar */
+function setEvFilter(f){ evFilter=f; for (const b of $("evSeg").children) b.classList.toggle("on", b.dataset.f===f); if (data) render(); }
+$("agentQ").addEventListener("input", ()=> data && renderAgents());
+$("evQ").addEventListener("input", ()=> data && renderEvents());
+$("evHost").addEventListener("change", ()=> data && renderEvents());
+$("evSeg").addEventListener("click", e => { const f=e.target.dataset.f; if(f) setEvFilter(f); });
+$("pcSeg").addEventListener("click", e => { const f=e.target.dataset.f; if(!f) return; pcFilter=f;
+  for (const b of $("pcSeg").children) b.classList.toggle("on", b.dataset.f===f); data && renderAgents(); });
+
+/* ishga tushirish: #view yoki #view/agentId (eski #pc=ID havolalari ham ishlaydi) */
+buildNav();
+(function(){
+  const raw = location.hash.slice(1);
+  if (raw.startsWith("pc=")){ go("computers", true); openAgent = decodeURIComponent(raw.slice(3)); return; }
+  const [v, pc] = raw.split("/");
+  go(v || "overview", true);
+  if (pc) openAgent = decodeURIComponent(pc);
+})();
 refresh();
 </script>
 </body>

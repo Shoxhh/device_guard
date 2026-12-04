@@ -108,6 +108,9 @@ def test_agent_appears_and_approval_flow(env):
     assert ov["agents"][0]["host"] == store.host
     [p] = ov["pending"]
     assert p["token"] == token and p["vid"] == "0951"
+    assert len(ov["hourly"]) == 24                       # dashboard grafigi: oxirgi 24 soat
+    assert ov["hourly"][-1]["events"] >= 1 and ov["hourly"][-1]["unknown"] >= 1
+    assert sum(x["events"] for x in ov["hourly"]) == ov["stats"]["events_24h"]
 
     code, res, _ = _req(cfg, "/api/decide", {"agent": agent.id, "token": token, "kind": "w"}, cookie=cookie)
     assert code == 200 and res["state"] == "sent"
