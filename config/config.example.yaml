@@ -28,14 +28,15 @@ audit:                       # qurilma darajasidagi fayl faoliyati hisoboti
 web:                         # markaziy veb-panel: barcha kompyuterlar bitta sahifada
   enabled: false             # veb-panel agenti
   url: "http://SERVER_IP:8800"   # `deviceguard server` ishlayotgan kompyuter
-  agent_key: "AGENT_KALITI_SHU_YERGA"   # serverdagi server.agent_key bilan bir xil
+  agent_key: ""              # eski usul. Yangisi: deviceguard enroll KOD (kalit kompyuterda o'zi saqlanadi)
   sync_seconds: 5            # serverga ulanish oralig'i (buyruqlar shu tezlikda yetadi)
   ca_file: ""                # https + o'zi imzolagan sertifikat bo'lsa: sertifikat fayli
 
 server:                      # faqat admin kompyuterida: deviceguard server
   host: "0.0.0.0"
   port: 8800
-  agent_key: "AGENT_KALITI_SHU_YERGA"   # yaratish: deviceguard server --new-key
+  agent_key: ""              # eski umumiy kalit (ixtiyoriy). Bo'sh: kompyuterlar faqat ulanish kodi bilan ulanadi
+  registration: true         # login sahifasida "Ro'yxatdan o'tish" (yangi adminlar faqat o'z guruhlarini ko'radi)
   admin_user: admin
   admin_password: "ADMIN_PAROLI_SHU_YERGA"   # xesh: deviceguard server --hash-password
   tls_cert: ""               # https uchun (tavsiya etiladi): sertifikat va kalit fayllari

@@ -136,3 +136,18 @@ so'rov ro'yxatdan yo'qoladi. Block rejimida "Ruxsat berish" qurilmani darhol yoq
 Server bazasi `server.database` da saqlanadi (standart: `C:\ProgramData\DeviceGuard\server.db`,
 Linux'da `~/.local/share/deviceguard/server.db`). Har bir kompyuterning o'z bazasi va hash-zanjirli
 logi avvalgidek o'zida qoladi. Panel ularning nusxasini ko'rsatadi.
+
+## Ulanish kodi bilan ulash (umumiy kalitsiz)
+
+1. Panelda **Guruhlar va ulanish** sahifasida guruh tanlab **Ulanish kodi olish** tugmasini bosing
+   (masalan `K7P4-2XQM`, muddati 15 daqiqa / 1 soat / 4 soat / 1 kun, muddat ichida istalgancha kompyuterga ishlaydi).
+2. Kompyuterda: `deviceguard enroll K7P4-2XQM --url https://SERVER` (o'rnatuvchi buni o'zi bajaradi).
+3. Server shu kompyuterga alohida kalit beradi, u `agent.key` faylida (baza papkasida) saqlanadi.
+   config.yaml ga kalit yozish shart emas. Kompyuter paneldan o'chirilsa, uning kaliti darhol bekor bo'ladi.
+
+Adminlar: config.yaml dagi admin **bosh admin** (hamma narsani ko'radi, "Adminlar" sahifasida boshqa
+adminlarni bloklaydi va parolini tiklaydi). Login sahifasidagi "Ro'yxatdan o'tish" orqali qo'shilgan admin
+faqat o'z guruhlari va kompyuterlarini ko'radi. Ro'yxatdan o'tishni yopish: `server.registration: false`.
+
+Eski `server.agent_key` (umumiy kalit) o'tish davrida ishlashda davom etadi; bunday kompyuterlar panelda
+"biriktirilmagan" bo'lib, faqat bosh adminga ko'rinadi. Hammasi kod bilan qayta ulangach, `agent_key` ni bo'sh qoldiring.

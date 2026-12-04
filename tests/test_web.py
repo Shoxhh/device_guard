@@ -170,8 +170,13 @@ def test_csrf_header_required(env):
 def test_server_refuses_placeholder_secrets(tmp_path):
     cfg = copy.deepcopy(DEFAULTS)
     cfg["server"]["database"] = str(tmp_path / "s.db")
+    with pytest.raises(RuntimeError, match="admin_password"):
+        WebServer(cfg)
+    cfg["server"].update(admin_password=hash_password("parol1234"), agent_key="qisqa")
     with pytest.raises(RuntimeError, match="agent_key"):
         WebServer(cfg)
+    cfg["server"]["agent_key"] = "AGENT_KALITI_SHU_YERGA"    # umumiy kalit o'chirilgan: faqat ulanish kodi
+    assert WebServer(cfg).agent_key == ""
 
 
 def test_change_login_and_password(env):
@@ -229,3 +234,155 @@ def test_change_password_wrong_current_is_rate_limited(env):
     code, _, _ = _req(cfg, "/api/account", {"current": "parol1234", "user": "admin", "password": "yangiParol1"},
                       cookie=cookie)
     assert code == 429
+
+
+# --- ro'yxatdan o'tish, guruhlar, ulanish kodi, kompyuterning alohida kaliti ---
+
+def _register(cfg, user, password="parol5678"):
+    code, res, setc = _req(cfg, "/api/register", {"user": user, "password": password})
+    assert code == 200, res
+    return setc.split(";")[0]
+
+
+def _enrolled_agent(cfg, store, tmp_path, cookie, name="pc"):
+    """Kod yaratib, umumiy kalitsiz agentni ulaydi."""
+    from deviceguard import hub as hub_mod
+    _, ov, _ = _req(cfg, "/api/overview", cookie=cookie)
+    gid = ov["groups"][0]["id"]
+    code, res, _ = _req(cfg, "/api/codes", {"group": gid, "minutes": 60}, cookie=cookie)
+    assert code == 200 and len(res["code"]) == 9
+    acfg = copy.deepcopy(cfg)
+    acfg["general"]["database"] = str(tmp_path / name / "dg.db")
+    acfg["web"]["agent_key"] = ""                              # umumiy kalit yo'q
+    st = Store(acfg["general"]["database"], str(tmp_path / name / "logs"))
+    assert not hub_mod.configured(acfg)
+    info = hub_mod.enroll(acfg, res["code"].lower().replace("-", " "))   # kichik harf/bo'shliq ham ishlaydi
+    assert hub_mod.configured(acfg) and hub_mod.saved_key(acfg).startswith("dgk_")
+    return acfg, st, HubClient(acfg, st), info
+
+
+def test_public_and_register(env):
+    cfg, srv, *_ = env
+    assert _req(cfg, "/api/public")[1]["registration"] is True
+    assert _req(cfg, "/api/register", {"user": "admin", "password": "parol5678"})[0] == 400   # bosh admin nomi
+    assert _req(cfg, "/api/register", {"user": "ali", "password": "123"})[0] == 400
+    assert _req(cfg, "/api/register", {"user": "ali", "password": "parol5678"},
+                headers={"X-DeviceGuard": "0"})[0] == 403
+    cookie = _register(cfg, "ali")
+    assert _req(cfg, "/api/register", {"user": "ALI", "password": "parol5678"})[0] == 400       # band
+    _, ov, _ = _req(cfg, "/api/overview", cookie=cookie)
+    assert ov["admin"] == "ali" and ov["role"] == "admin"
+    assert [g["name"] for g in ov["groups"]] == ["Asosiy guruh"]
+    assert _req(cfg, "/api/login", {"user": "ali", "password": "parol5678"})[0] == 200
+    assert _req(cfg, "/api/admins", cookie=cookie)[0] == 403          # faqat bosh admin
+    srv.registration = False
+    assert _req(cfg, "/api/register", {"user": "vali", "password": "parol5678"})[0] == 403
+
+
+def test_enroll_code_gives_per_computer_key(env, tmp_path):
+    cfg, srv, store, agent, _ = env
+    owner = _login(cfg)
+    ali = _register(cfg, "ali")
+    acfg, st, client, info = _enrolled_agent(cfg, store, tmp_path, ali)
+    assert info["group"] == "Asosiy guruh"
+    client.sync_once()
+    # ali faqat o'z kompyuterini ko'radi, eski umumiy kalitli agentni ko'rmaydi
+    agent.sync_once()
+    _, ov, _ = _req(cfg, "/api/overview", cookie=ali)
+    assert [a["id"] for a in ov["agents"]] == [client.id]
+    assert ov["agents"][0]["group_name"] == "Asosiy guruh" and "key_hash" not in ov["agents"][0]
+    _, ov, _ = _req(cfg, "/api/overview", cookie=owner)
+    assert {a["id"] for a in ov["agents"]} == {client.id, agent.id}      # bosh admin hammasini
+    # boshqa adminning kompyuteri: ko'rinmaydi va boshqarib bo'lmaydi
+    assert _req(cfg, f"/api/computer?id={agent.id}", cookie=ali)[0] == 404
+    assert _req(cfg, "/api/forget", {"agent": agent.id}, cookie=ali)[0] == 404
+
+    # kalit boshqa kompyuter nomidan ishlatilsa rad etiladi
+    stolen = HubClient(cfg, store)
+    stolen.key = client.key
+    with pytest.raises(RuntimeError, match="403"):
+        stolen.sync_once()
+    # noto'g'ri kod
+    from deviceguard import hub as hub_mod
+    with pytest.raises(RuntimeError, match="noto'g'ri"):
+        hub_mod.enroll(acfg, "AAAA-BBBB")
+    # paneldan o'chirilsa kalit darhol ishlamay qoladi
+    assert _req(cfg, "/api/forget", {"agent": client.id}, cookie=ali)[0] == 200
+    with pytest.raises(RuntimeError, match="401"):
+        client.sync_once()
+
+
+def test_expired_and_revoked_codes(env, tmp_path):
+    cfg, srv, store, *_ = env
+    from deviceguard import hub as hub_mod
+    owner = _login(cfg)
+    _, ov, _ = _req(cfg, "/api/overview", cookie=owner)
+    gid = ov["groups"][0]["id"]
+    _, res, _ = _req(cfg, "/api/codes", {"group": gid, "minutes": 15}, cookie=owner)
+    acfg = copy.deepcopy(cfg)
+    acfg["general"]["database"] = str(tmp_path / "x" / "dg.db")
+    _, g, _ = _req(cfg, "/api/groups", cookie=owner)
+    assert g["groups"][0]["codes"][0]["code"] == res["code"]
+    assert _req(cfg, "/api/codes/revoke", {"code": res["code"]}, cookie=owner)[1]["ok"]
+    with pytest.raises(RuntimeError):
+        hub_mod.enroll(acfg, res["code"])
+    _, res, _ = _req(cfg, "/api/codes", {"group": gid, "minutes": 15}, cookie=owner)
+    srv.hub.db.execute("UPDATE enroll_codes SET expires='2000-01-01T00:00:00+00:00'")
+    srv.hub.db.commit()
+    with pytest.raises(RuntimeError, match="muddati"):
+        hub_mod.enroll(acfg, res["code"])
+    assert _req(cfg, "/api/codes", {"group": gid, "minutes": 7}, cookie=owner)[0] == 400
+
+
+def test_groups_and_move(env, tmp_path):
+    cfg, srv, store, *_ = env
+    ali = _register(cfg, "ali")
+    vali = _register(cfg, "vali")
+    acfg, st, client, _ = _enrolled_agent(cfg, store, tmp_path, ali)
+    code, res, _ = _req(cfg, "/api/groups", {"name": "  Buxgalteriya  "}, cookie=ali)
+    assert code == 200
+    new = res["id"]
+    assert _req(cfg, "/api/move", {"agent": client.id, "group": new}, cookie=ali)[0] == 200
+    _, ov, _ = _req(cfg, "/api/overview", cookie=ali)
+    assert ov["agents"][0]["group_name"] == "Buxgalteriya"
+    # vali alining guruhi va kompyuteriga tega olmaydi
+    assert _req(cfg, "/api/codes", {"group": new, "minutes": 60}, cookie=vali)[0] == 404
+    assert _req(cfg, "/api/move", {"agent": client.id, "group": new}, cookie=vali)[0] == 404
+    assert _req(cfg, "/api/groups/delete", {"id": new}, cookie=vali)[0] == 404
+    # kompyuteri bor guruhni o'chirib bo'lmaydi
+    assert _req(cfg, "/api/groups/delete", {"id": new}, cookie=ali)[0] == 400
+    assert _req(cfg, "/api/groups/rename", {"id": new, "name": "Kassa"}, cookie=ali)[0] == 200
+    _, g, _ = _req(cfg, "/api/groups", cookie=ali)
+    assert sorted(x["name"] for x in g["groups"]) == ["Asosiy guruh", "Kassa"]
+
+
+def test_owner_manages_admins(env):
+    cfg, srv, *_ = env
+    owner = _login(cfg)
+    ali = _register(cfg, "ali")
+    _, res, _ = _req(cfg, "/api/admins", cookie=owner)
+    [a] = res["admins"]
+    assert a["username"] == "ali" and a["disabled"] == 0
+    # bloklash: sessiyasi yopiladi, kira olmaydi
+    assert _req(cfg, "/api/admins/update", {"id": a["id"], "disabled": True}, cookie=owner)[0] == 200
+    assert _req(cfg, "/api/overview", cookie=ali)[0] == 401
+    assert _req(cfg, "/api/login", {"user": "ali", "password": "parol5678"})[0] == 403
+    # parolini tiklash va blokdan chiqarish
+    assert _req(cfg, "/api/admins/update", {"id": a["id"], "disabled": False, "password": "yangiParol9"},
+                cookie=owner)[0] == 200
+    assert _req(cfg, "/api/login", {"user": "ali", "password": "parol5678"})[0] == 401
+    ali = _login_as(cfg, "ali", "yangiParol9")
+    # o'z parolini almashtirish
+    assert _req(cfg, "/api/account", {"current": "yangiParol9", "user": "ali2", "password": "boshqaParol1"},
+                cookie=ali)[0] == 200
+    assert _req(cfg, "/api/login", {"user": "ali2", "password": "boshqaParol1"})[0] == 200
+    # bosh admin nomini olish mumkin emas
+    ali = _login_as(cfg, "ali2", "boshqaParol1")
+    assert _req(cfg, "/api/account", {"current": "boshqaParol1", "user": "admin", "password": ""},
+                cookie=ali)[0] == 400
+
+
+def _login_as(cfg, user, password):
+    code, _, cookie = _req(cfg, "/api/login", {"user": user, "password": password})
+    assert code == 200
+    return cookie.split(";")[0]

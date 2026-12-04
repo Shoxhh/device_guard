@@ -383,7 +383,8 @@ def cmd_server(args, cfg):
 def _web_test(cfg):
     """`deviceguard web test`: serverga ulanishni tekshirish."""
     if not hub_mod.configured(cfg):
-        print("web: bo'limi sozlanmagan (enabled, url, agent_key)", file=sys.stderr)
+        print("web: bo'limi sozlanmagan (enabled, url) yoki kompyuter ulanmagan: deviceguard enroll KOD",
+              file=sys.stderr)
         return 1
     client = hub_mod.HubClient(cfg, _store(cfg))
     client.sync_once()
@@ -394,6 +395,14 @@ def _web_test(cfg):
 
 def cmd_web(args, cfg):
     return _web_test(cfg)
+
+
+def cmd_enroll(args, cfg):
+    """`deviceguard enroll KOD`: paneldagi ulanish kodi bilan kompyuterni serverga ulash."""
+    res = hub_mod.enroll(cfg, args.code, args.url)
+    print(f"OK: kompyuter {res['url']} ga ulandi, guruh: {res['group']}. "
+          "Kalit shu kompyuterda saqlandi, uni hech qayerga ko'chirish shart emas.")
+    return 0
 
 
 def cmd_verify(args, cfg):
@@ -446,6 +455,10 @@ def build_parser() -> argparse.ArgumentParser:
     sv.add_argument("--reset-admin", action="store_true",
                     help="panelda almashtirilgan login/parolni o'chirib, config.yaml dagisiga qaytish")
     sv.set_defaults(func=cmd_server)
+    en = sub.add_parser("enroll", help="paneldagi ulanish kodi bilan kompyuterni serverga ulash")
+    en.add_argument("code", help="masalan K7P4-2XQM")
+    en.add_argument("--url", help="server manzili (config.yaml dagi web.url o'rniga)")
+    en.set_defaults(func=cmd_enroll)
     wb = sub.add_parser("web", help="veb-panel agenti")
     wbs = wb.add_subparsers(dest="web_cmd", required=True)
     wbs.add_parser("test", help="serverga ulanishni tekshirish")

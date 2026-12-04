@@ -191,6 +191,22 @@ td.wrap{white-space:normal;min-width:200px}
 .meter{height:5px;border-radius:5px;background:var(--panel-2);margin-top:8px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;transition:width .2s,background .2s}
 
+/* guruhlar */
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:16px}
+.grp header .gname{font-size:15.5px;font-weight:650;margin:0}
+.grp .meta{color:var(--muted);font-size:12.5px}
+.codebox{display:flex;align-items:center;gap:12px;background:var(--accent-soft);border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);border-radius:12px;padding:12px 14px;margin-top:10px}
+.codebox .code{font:700 24px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;color:var(--accent)}
+.codebox .left{flex:1;min-width:0}
+.codebox small{display:block;color:var(--muted);margin-top:3px}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inline input,.inline select{font:inherit;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text)}
+.steps{margin:0;padding-left:20px;color:var(--muted);font-size:13px;display:grid;gap:4px}
+.modal-bg{position:fixed;inset:0;background:rgba(8,11,20,.5);z-index:15;display:grid;place-items:center;padding:16px}
+.modal{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal h2{margin:0 0 4px;font-size:17px}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.switch{color:var(--muted);font-size:13.5px;margin-top:16px;text-align:center}
 .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,10px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -226,6 +242,9 @@ td.wrap{white-space:normal;min-width:200px}
  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
  <symbol id="i-out" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></g></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-groups" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></g></symbol>
+ <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></g></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></g></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -244,12 +263,15 @@ td.wrap{white-space:normal;min-width:200px}
   <div class="side">
     <form id="loginForm" autocomplete="on">
       <div class="logo"><span class="mark"><svg class="ico"><use href="#i-shield"/></svg></span>DeviceGuard</div>
-      <h1>Xush kelibsiz</h1>
-      <div class="muted">Davom etish uchun hisobingizga kiring</div>
+      <h1 id="lTitle">Xush kelibsiz</h1>
+      <div class="muted" id="lSub">Davom etish uchun hisobingizga kiring</div>
       <label class="field"><span>Login</span><input id="u" name="username" autocomplete="username" required></label>
       <label class="field"><span>Parol</span><input id="p" name="password" type="password" autocomplete="current-password" required></label>
+      <label class="field" id="p2Box" hidden><span>Parolni qayta kiriting</span><input id="p2" type="password" autocomplete="new-password"></label>
       <button class="btn primary" type="submit" id="loginBtn">Kirish</button>
       <div class="err" id="loginErr"></div>
+      <div class="switch" id="lSwitch" hidden><span id="lSwitchText">Hisobingiz yo'qmi?</span>
+        <button class="link" type="button" id="lSwitchBtn">Ro'yxatdan o'tish</button></div>
     </form>
   </div>
 </div>
@@ -261,7 +283,7 @@ td.wrap{white-space:normal;min-width:200px}
     <div class="sp"></div>
     <button class="nav" id="theme" type="button"><svg class="ico"><use href="#i-moon"/></svg><span>Qorong'i rejim</span></button>
     <div class="me"><div class="avatar" id="avatar">A</div>
-      <div class="who"><b id="who">admin</b><small>Administrator</small></div>
+      <div class="who"><b id="who">admin</b><small id="role">Administrator</small></div>
       <button class="btn ghost icon" id="logout" title="Chiqish" aria-label="Chiqish"><svg class="ico"><use href="#i-out"/></svg></button></div>
   </aside>
 
@@ -309,11 +331,12 @@ td.wrap{white-space:normal;min-width:200px}
             <span class="search"><svg><use href="#i-search"/></svg><input id="agentQ" placeholder="Nom, foydalanuvchi, IP" aria-label="Kompyuterlarni qidirish"></span>
           </span></header>
           <div class="tw"><table>
-            <thead><tr><th>Kompyuter</th><th>Foydalanuvchi</th><th>IP</th><th>Rejim</th><th>Whitelist</th>
+            <thead><tr><th>Kompyuter</th><th>Guruh</th><th>Foydalanuvchi</th><th>IP</th><th>Rejim</th><th>Whitelist</th>
             <th>Begona (24s)</th><th>Hodisalar (24s)</th><th>Versiya</th><th>Oxirgi aloqa</th></tr></thead>
             <tbody id="agents"></tbody></table></div>
           <div class="empty" id="agentsEmpty" hidden><svg width="40" height="40"><use href="#i-pc"/></svg><div class="big">Hali kompyuter yo'q</div>
-            DeviceGuard o'rnatilgan kompyuter serverga ulanganda shu yerda paydo bo'ladi.</div></div>
+            <span>"Guruhlar" sahifasida ulanish kodini oling va kompyuterga DeviceGuard o'rnatishda kiriting.</span>
+            <div style="margin-top:12px"><button class="btn primary" data-go="groups">Ulanish kodi olish</button></div></div></div>
       </div>
 
       <!-- HODISALAR -->
@@ -328,6 +351,31 @@ td.wrap{white-space:normal;min-width:200px}
             <thead><tr><th>Vaqt</th><th>Kompyuter</th><th>Hodisa</th><th>Qurilma</th><th>VID:PID</th><th>Xavf</th><th>Natija</th><th>Foydalanuvchi</th></tr></thead>
             <tbody id="events"></tbody></table></div>
           <div class="empty" id="eventsEmpty" hidden><svg width="40" height="40"><use href="#i-list"/></svg><div class="big">Hodisa yo'q</div>Filtr bo'yicha hech narsa topilmadi</div></div>
+      </div>
+
+      <!-- GURUHLAR -->
+      <div data-view="groups" hidden>
+        <div class="card" style="margin-bottom:16px"><header><h2>Yangi kompyuterni qanday ulash mumkin</h2></header>
+          <div class="pad"><ol class="steps">
+            <li>Quyida kerakli guruhda <b>"Ulanish kodi olish"</b> tugmasini bosing.</li>
+            <li>Kompyuterga DeviceGuard o'rnatuvchisini yuklab, Next-Next bilan o'rnating.</li>
+            <li>O'rnatuvchi so'raganda shu kodni kiriting. Kompyuter shu guruhga avtomatik qo'shiladi.</li>
+            <li>Bitta kod muddati tugaguncha istalgancha kompyuterga ishlaydi. Kalitni qo'lda ko'chirish kerak emas.</li>
+          </ol></div></div>
+        <div class="card" style="margin-bottom:16px"><header><h2>Yangi guruh</h2></header>
+          <form class="pad inline" id="grpForm"><input id="grpName" placeholder="Masalan: Buxgalteriya" maxlength="60" required style="flex:1;min-width:200px">
+            <button class="btn primary" type="submit">Qo'shish</button></form></div>
+        <div class="groups" id="groups"></div>
+      </div>
+
+      <!-- ADMINLAR -->
+      <div data-view="admins" hidden>
+        <div class="card"><header><h2>Adminlar</h2><span class="count" id="admCount">0</span><span class="sp"></span>
+          <span class="muted" id="regState"></span></header>
+          <div class="tw"><table><thead><tr><th>Login</th><th>Holat</th><th>Guruhlar</th><th>Kompyuterlar</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th></th></tr></thead>
+            <tbody id="admins"></tbody></table></div>
+          <div class="empty" id="admEmpty" hidden><svg width="40" height="40"><use href="#i-user"/></svg><div class="big">Boshqa admin yo'q</div>
+            Yangi adminlar login sahifasidagi "Ro'yxatdan o'tish" orqali qo'shiladi va faqat o'z guruhlarini ko'radi.</div></div>
       </div>
 
       <!-- PROFIL -->
@@ -358,6 +406,8 @@ td.wrap{white-space:normal;min-width:200px}
     <button class="btn bad" id="dForget">Ro'yxatdan o'chirish</button><button class="btn ghost icon" id="dClose" aria-label="Yopish"><svg class="ico"><use href="#i-x"/></svg></button></div>
   <div class="db">
     <div class="kv" id="dKv"></div>
+    <div class="card"><div class="pad inline"><b>Guruh:</b><select id="dGroup" aria-label="Guruh"></select>
+      <button class="btn" id="dMove">Ko'chirish</button><span class="muted" style="font-size:12.5px">Kompyuterni boshqa guruhga o'tkazish</span></div></div>
     <div class="card"><header><h2>Ulangan qurilmalar</h2><span class="count" id="dDevCount">0</span></header>
       <div class="tw"><table><thead><tr><th>Qurilma</th><th>Klass</th><th>VID:PID</th><th>Serial</th><th>Holat</th><th>Hozir</th><th>Hodisalar</th><th>Oxirgi marta</th></tr></thead>
       <tbody id="dDevices"></tbody></table></div></div>
@@ -367,6 +417,15 @@ td.wrap{white-space:normal;min-width:200px}
   </div>
 </aside>
 <div class="drawer-bg" id="drawerBg"></div>
+<div class="modal-bg" id="pwBg" hidden>
+  <form class="modal" id="pwForm" autocomplete="off">
+    <h2>Parolni tiklash</h2><div class="muted" id="pwFor"></div>
+    <label class="field"><span>Yangi parol (kamida 8 belgi)</span><input id="pwNew" type="text" minlength="8" required></label>
+    <div class="hint">Parolni adminga xavfsiz yo'l bilan yetkazing. U kirgach "Profil" sahifasida o'zgartirsin.</div>
+    <div class="err" id="pwErr"></div>
+    <div class="acts"><button class="btn" type="button" id="pwCancel">Bekor qilish</button><button class="btn primary" type="submit">Saqlash</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -384,6 +443,8 @@ const VIEWS = [
   {id:"approvals", label:"Tasdiq so'rovlari", short:"Tasdiqlar", icon:"i-bell"},
   {id:"computers", label:"Kompyuterlar",     short:"Kompyuter", icon:"i-pc"},
   {id:"events",    label:"Hodisalar",        short:"Hodisalar", icon:"i-list"},
+  {id:"groups",    label:"Guruhlar va ulanish", short:"Guruhlar", icon:"i-key"},
+  {id:"admins",    label:"Adminlar",         short:"Adminlar",  icon:"i-groups"},
   {id:"profile",   label:"Profil va parol",  short:"Profil",    icon:"i-user"},
 ];
 let data = null, evFilter = "all", pcFilter = "all", openAgent = null, timer = null, view = "overview";
@@ -429,16 +490,20 @@ function buildNav(){
   const mk = (v, mobile) => h("button",{class:"nav",type:"button","data-v":v.id,onclick:()=>go(v.id)},
     svg(v.icon), h("span",{}, mobile ? v.short : v.label), h("span",{class:"n",hidden:true,"data-n":v.id}));
   $("nav").replaceChildren(...VIEWS.map(v=>mk(v,false)));
-  $("mobnav").replaceChildren(...VIEWS.map(v=>mk(v,true)));
+  $("mobnav").replaceChildren(...VIEWS.filter(v=>v.id!=="admins"&&v.id!=="events").map(v=>mk(v,true)));
+  syncOwnerNav();
 }
+function isOwner(){ return data && data.role === "owner"; }
+function syncOwnerNav(){ for (const el of document.querySelectorAll('.nav[data-v="admins"]')) el.hidden = !isOwner(); }
 function go(v, keepHash){
-  if (!VIEWS.some(x=>x.id===v)) v = "overview";
+  if (!VIEWS.some(x=>x.id===v) || (v==="admins" && data && !isOwner())) v = "overview";
   view = v;
   for (const el of document.querySelectorAll("[data-view]")) el.hidden = el.dataset.view !== v;
   for (const el of document.querySelectorAll(".nav[data-v]")) el.classList.toggle("on", el.dataset.v===v);
   $("title").textContent = VIEWS.find(x=>x.id===v).label;
   if (!keepHash) setHash();
   if (v==="profile" && data && !$("aUser").value) $("aUser").value = data.admin;
+  if (v==="admins") loadAdmins();
   window.scrollTo(0,0);
 }
 function setHash(){ const h = "#"+view+(openAgent?"/"+encodeURIComponent(openAgent):"");
@@ -458,9 +523,32 @@ async function api(path, body){
 function showLogin(){ clearInterval(timer); timer=null; $("app").hidden=true; $("login").hidden=false; closeDrawer(true); $("u").focus(); }
 function showApp(){ $("login").hidden=true; $("app").hidden=false; if(!timer) timer=setInterval(refresh,5000); }
 
+let regMode = false;
+function setRegMode(on){
+  regMode = on; $("loginErr").textContent = "";
+  $("lTitle").textContent = on ? "Ro'yxatdan o'tish" : "Xush kelibsiz";
+  $("lSub").textContent = on ? "Yangi admin hisobini yarating. Siz faqat o'z guruhlaringizdagi kompyuterlarni ko'rasiz."
+                             : "Davom etish uchun hisobingizga kiring";
+  $("p2Box").hidden = !on; $("p2").required = on;
+  $("p").autocomplete = on ? "new-password" : "current-password";
+  $("loginBtn").textContent = on ? "Hisob yaratish" : "Kirish";
+  $("lSwitchText").textContent = on ? "Hisobingiz bormi?" : "Hisobingiz yo'qmi?";
+  $("lSwitchBtn").textContent = on ? "Kirish" : "Ro'yxatdan o'tish";
+}
+$("lSwitchBtn").addEventListener("click", ()=>setRegMode(!regMode));
+fetch("/api/public").then(r=>r.json()).then(j=>{ $("lSwitch").hidden = !j.registration; }).catch(()=>{});
 $("loginForm").addEventListener("submit", async e=>{
-  e.preventDefault(); $("loginErr").textContent=""; $("loginBtn").disabled=true;
-  try { await api("/api/login",{user:$("u").value,password:$("p").value}); $("p").value=""; showApp(); refresh(); }
+  e.preventDefault(); $("loginErr").textContent="";
+  const reg = regMode;
+  if (reg){
+    if ($("p").value !== $("p2").value){ $("loginErr").textContent="Parollar mos emas"; return; }
+    if ($("p").value.length < 8){ $("loginErr").textContent="Parol kamida 8 belgi bo'lsin"; return; }
+  }
+  $("loginBtn").disabled=true;
+  try { await api(reg ? "/api/register" : "/api/login",{user:$("u").value.trim(),password:$("p").value});
+    $("p").value=""; $("p2").value="";
+    if (reg){ setRegMode(false); go("groups"); toast("Hisob yaratildi. Kompyuterlarni ulash uchun kod oling"); }
+    showApp(); refresh(); }
   catch(err){ $("loginErr").textContent = err.message; }
   finally { $("loginBtn").disabled=false; }
 });
@@ -472,6 +560,7 @@ async function refresh(){
     showApp(); render();
     $("liveDot").className="dot on"; $("liveText").textContent="yangilandi "+new Date().toLocaleTimeString("uz-UZ");
     if (openAgent) loadAgent(openAgent, true);
+    if (view==="admins") loadAdmins();
   } catch(e){
     if (e.message !== "401"){ $("liveDot").className="dot"; $("liveText").textContent="server bilan aloqa yo'q"; }
   }
@@ -484,12 +573,14 @@ function render(){
   const s = data.stats;
   if (!$("aUser").value && document.activeElement !== $("aUser")) $("aUser").value = data.admin;
   $("who").textContent = data.admin; $("avatar").textContent = (data.admin||"A").slice(0,1);
+  $("role").textContent = isOwner() ? "Bosh admin" : "Administrator"; syncOwnerNav();
+  if (view==="admins" && !isOwner()) go("overview");
   $("sOnline").replaceChildren(String(s.online), h("small",{}," / "+s.computers));
   $("sPending").textContent = s.pending; $("sPendingBox").classList.toggle("alert", s.pending>0);
   $("sUnknown").textContent = s.unknown_24h; $("sEvents").textContent = s.events_24h;
   document.title = (s.pending ? "("+s.pending+") " : "") + "DeviceGuard panel";
   setBadge("approvals", s.pending); setBadge("computers", s.computers, true);
-  renderOverview(); renderPending(); renderAgents(); renderEvents();
+  renderOverview(); renderPending(); renderAgents(); renderEvents(); renderGroups();
 }
 
 function renderOverview(){
@@ -534,6 +625,8 @@ function renderOverview(){
 const tipEl = h("div",{class:"tip",hidden:true}); document.body.append(tipEl);
 function tip(e, text){ if(!e){ tipEl.hidden=true; return; } tipEl.textContent=text; tipEl.hidden=false;
   tipEl.style.left=(e.clientX+12)+"px"; tipEl.style.top=(e.clientY-34)+"px"; }
+function groupOwner(gid){ if (!isOwner()) return null; const g = (data.groups||[]).find(x=>x.id===gid);
+  return g && !g.mine ? h("div",{class:"muted",style:"font-size:12px"},g.owner_name) : null; }
 function pcIcon(a){ return h("div",{class:"pcico"}, svg("i-pc"), h("span",{class:"st"+(a.online?" on":"")})); }
 
 function renderPending(){
@@ -558,7 +651,7 @@ function renderPending(){
 
 function renderAgents(){
   const q = $("agentQ").value.trim().toLowerCase();
-  const agents = data.agents.filter(a => (!q || [a.host,a.username,a.ip,a.os].join(" ").toLowerCase().includes(q))
+  const agents = data.agents.filter(a => (!q || [a.host,a.username,a.ip,a.os,a.group_name].join(" ").toLowerCase().includes(q))
     && (pcFilter==="all" || (pcFilter==="on") === !!a.online));
   $("agentCount").textContent = data.agents.length;
   $("agentsEmpty").hidden = agents.length>0;
@@ -567,6 +660,7 @@ function renderAgents(){
     h("td",{},h("div",{class:"host"}, pcIcon(a), h("div",{},
       h("b",{},a.host||"?"), a.pending ? [" ",h("span",{class:"badge b-warn"},a.pending+" so'rov")] : null,
       h("div",{class:"muted",style:"font-size:12px"},(a.online?"onlayn":"oflayn")+(a.os?" · "+a.os:""))))),
+    h("td",{},a.group_name ? [a.group_name, groupOwner(a.group_id)] : h("span",{class:"badge b-off",title:"Eski umumiy kalit bilan ulangan. Yangi o'rnatuvchi va ulanish kodi bilan qayta ulang"},"biriktirilmagan")),
     h("td",{},a.username||"–"), h("td",{class:"mono"},a.ip||"–"),
     h("td",{},h("span",{class:"badge "+(a.mode==="block"?"b-acc":"b-off")},MODE[a.mode]||a.mode||"–")),
     h("td",{},a.whitelist ?? "–"),
@@ -612,6 +706,10 @@ async function loadAgent(id, quiet){
     kv("IP",h("span",{class:"mono"},a.ip||"–")), kv("Tizim",a.os||"–"), kv("Rejim",MODE[a.mode]||a.mode||"–"),
     kv("Whitelist",a.whitelist??"–"), kv("Versiya",a.version||"–"), kv("Oxirgi aloqa",ago(a.last_seen)),
     kv("Birinchi ulangan",fmt(a.first_seen)), kv("Agent ID",h("span",{class:"mono",style:"font-size:11px"},a.id)));
+  const mine = (data && data.groups || []).filter(g => isOwner() || g.mine);
+  if (document.activeElement !== $("dGroup")) $("dGroup").replaceChildren(...(a.group_id ? [] : [h("option",{value:""},"— biriktirilmagan —")]),
+    ...mine.map(g => h("option",{value:g.id}, g.name + (isOwner() && !g.mine ? " ("+g.owner_name+")" : ""))));
+  if (document.activeElement !== $("dGroup")) $("dGroup").value = a.group_id || "";
   $("dDevCount").textContent = d.devices.length;
   $("dDevices").replaceChildren(...d.devices.map(x => {
     const now = x.last_event==="DEVICE_DISCONNECTED" ? h("span",{class:"badge b-off"},"uzilgan") : h("span",{class:"badge b-ok"},"ulangan");
@@ -631,9 +729,98 @@ function closeDrawer(silent){ openAgent=null; $("drawer").classList.remove("open
 $("dClose").addEventListener("click", ()=>closeDrawer());
 $("drawerBg").addEventListener("click", ()=>closeDrawer());
 document.addEventListener("keydown", e => { if (e.key==="Escape") closeDrawer(); });
+$("dMove").addEventListener("click", async ()=>{
+  const g = $("dGroup").value; if (!openAgent || !g) return;
+  try { await api("/api/move",{agent:openAgent, group:Number(g)}); toast("Kompyuter ko'chirildi"); refresh(); } catch(e){ toast("Xato: "+e.message); }
+});
 $("dForget").addEventListener("click", async ()=>{
-  if (!openAgent || !confirm("Kompyuter va uning barcha hodisalari paneldan o'chirilsinmi?\nAgent ishlayotgan bo'lsa, keyingi aloqada qayta paydo bo'ladi.")) return;
+  if (!openAgent || !confirm("Kompyuter va uning barcha hodisalari paneldan o'chirilsinmi?\nUning kaliti darhol bekor bo'ladi. Qayta ulash uchun yangi ulanish kodi kerak bo'ladi.")) return;
   try { await api("/api/forget",{agent:openAgent}); closeDrawer(); toast("O'chirildi"); refresh(); } catch(e){ toast("Xato: "+e.message); }
+});
+
+/* guruhlar va ulanish kodlari */
+const MINUTES = [[15,"15 daqiqa"],[60,"1 soat"],[240,"4 soat"],[1440,"1 kun"]];
+function left(ts){ const s = Math.max(0, (new Date(ts) - Date.now())/1000);
+  if (s < 60) return Math.floor(s)+" soniya"; if (s < 3600) return Math.floor(s/60)+" daqiqa";
+  return Math.floor(s/3600)+" soat "+Math.floor(s%3600/60)+" daqiqa"; }
+async function copy(text){ try { await navigator.clipboard.writeText(text); toast("Nusxalandi: "+text); }
+  catch(e){ toast(text); } }
+function renderGroups(){
+  if (!data || !data.groups) return;
+  const box = $("groups");
+  if (box.contains(document.activeElement) && document.activeElement.tagName==="SELECT") return;  // tanlash paytida yangilamaslik
+  box.replaceChildren(...data.groups.map(g => {
+    const sel = h("select",{"aria-label":"Kod muddati"}, ...MINUTES.map(([m,t])=>h("option",{value:m},t)));
+    sel.value = "60";
+    const codes = g.codes.map(c => h("div",{class:"codebox"},
+      h("div",{class:"left"}, h("div",{class:"code"},c.code),
+        h("small",{},"Yana "+left(c.expires)+" amal qiladi · "+c.uses+" ta kompyuter ulandi")),
+      h("button",{class:"btn icon",title:"Nusxalash","aria-label":"Nusxalash",onclick:()=>copy(c.code)},svg("i-copy")),
+      h("button",{class:"btn bad",onclick:()=>revoke(c.code)},"Bekor qilish")));
+    return h("div",{class:"card grp"},
+      h("header",{}, h("div",{}, h("div",{class:"gname"},g.name),
+          h("div",{class:"meta"}, g.computers+" ta kompyuter", isOwner() && !g.mine ? " · egasi: "+g.owner_name : "")),
+        h("span",{class:"sp"}),
+        h("button",{class:"btn ghost",onclick:()=>renameGroup(g)},"Nomini o'zgartirish"),
+        h("button",{class:"btn ghost",onclick:()=>deleteGroup(g),disabled:g.computers>0||null,
+          title:g.computers>0?"Avval kompyuterlarni boshqa guruhga o'tkazing":"Guruhni o'chirish"},"O'chirish")),
+      h("div",{class:"pad"},
+        h("div",{class:"inline"}, h("button",{class:"btn primary",onclick:ev=>newCode(g, sel.value, ev.currentTarget)},svg("i-key"),"Ulanish kodi olish"),
+          h("span",{class:"muted"},"muddati:"), sel),
+        codes.length ? codes : h("div",{class:"muted",style:"margin-top:10px;font-size:13px"},"Faol kod yo'q")));
+  }));
+}
+async function newCode(g, minutes, btn){
+  btn.disabled = true;
+  try { const r = await api("/api/codes",{group:g.id, minutes:Number(minutes)});
+    await refresh(); copy(r.code); }
+  catch(e){ toast("Xato: "+e.message); }
+  finally { btn.disabled = false; }
+}
+async function revoke(code){
+  if (!confirm(code+" kodi bekor qilinsinmi? U bilan ulangan kompyuterlar ishlashda davom etadi.")) return;
+  try { await api("/api/codes/revoke",{code}); refresh(); } catch(e){ toast("Xato: "+e.message); }
+}
+async function renameGroup(g){
+  const name = prompt("Guruhning yangi nomi", g.name); if (!name || name===g.name) return;
+  try { await api("/api/groups/rename",{id:g.id, name}); refresh(); } catch(e){ toast("Xato: "+e.message); }
+}
+async function deleteGroup(g){
+  if (!confirm('"'+g.name+'" guruhi o\'chirilsinmi?')) return;
+  try { await api("/api/groups/delete",{id:g.id}); toast("Guruh o'chirildi"); refresh(); } catch(e){ toast("Xato: "+e.message); }
+}
+$("grpForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  try { await api("/api/groups",{name:$("grpName").value}); $("grpName").value=""; toast("Guruh qo'shildi"); refresh(); }
+  catch(err){ toast("Xato: "+err.message); }
+});
+
+/* adminlar (faqat bosh admin) */
+let pwTarget = null;
+async function loadAdmins(){
+  if (!isOwner()) return;
+  let r; try { r = await api("/api/admins"); } catch(e){ return; }
+  $("admCount").textContent = r.admins.length; $("admEmpty").hidden = r.admins.length>0;
+  $("regState").textContent = r.registration ? "Ro'yxatdan o'tish ochiq" : "Ro'yxatdan o'tish yopiq";
+  $("admins").replaceChildren(...r.admins.map(a => h("tr",{},
+    h("td",{},h("div",{class:"host"},h("div",{class:"avatar",style:"width:30px;height:30px;font-size:13px"},a.username.slice(0,1)),h("b",{},a.username))),
+    h("td",{},a.disabled ? h("span",{class:"badge b-bad"},"bloklangan") : h("span",{class:"badge b-ok"},"faol")),
+    h("td",{},a.groups), h("td",{},a.computers), h("td",{title:fmt(a.created)},ago(a.created)),
+    h("td",{title:fmt(a.last_login)},a.last_login?ago(a.last_login):"hali kirmagan"),
+    h("td",{},h("div",{class:"inline"},
+      h("button",{class:"btn",onclick:()=>{ pwTarget=a; $("pwFor").textContent=a.username; $("pwNew").value=""; $("pwErr").textContent=""; $("pwBg").hidden=false; $("pwNew").focus(); }},"Parolni tiklash"),
+      h("button",{class:"btn "+(a.disabled?"":"bad"),onclick:()=>toggleAdmin(a)},a.disabled?"Blokdan chiqarish":"Bloklash"))))));
+}
+async function toggleAdmin(a){
+  if (!a.disabled && !confirm(a.username+" bloklansinmi? U panelga kira olmaydi, kompyuterlari ishlashda davom etadi.")) return;
+  try { await api("/api/admins/update",{id:a.id, disabled:!a.disabled}); toast("Saqlandi"); loadAdmins(); } catch(e){ toast("Xato: "+e.message); }
+}
+$("pwCancel").addEventListener("click", ()=>{ $("pwBg").hidden=true; });
+$("pwForm").addEventListener("submit", async e=>{
+  e.preventDefault(); $("pwErr").textContent="";
+  try { await api("/api/admins/update",{id:pwTarget.id, password:$("pwNew").value}); $("pwBg").hidden=true;
+    toast(pwTarget.username+" paroli yangilandi"); loadAdmins(); }
+  catch(err){ $("pwErr").textContent = err.message; }
 });
 
 /* profil */
