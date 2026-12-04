@@ -90,6 +90,7 @@ class TelegramAuth:
         self.phone_sends: dict[str, list[float]] = {}
         self.lock = threading.Lock()
         self.offset = 0
+        self.async_send = True
 
     # --- Telegram API ---
     def call(self, method: str, **params) -> dict:
@@ -193,7 +194,12 @@ class TelegramAuth:
         text = f"DeviceGuard: {what[flow.purpose]} kodi: {code}\nKod 5 daqiqa amal qiladi. Uni hech kimga bermang."
         if login:
             text += f"\nLoginingiz: {login}"
-        self.send(flow.chat_id, text, **({"reply_markup": {"remove_keyboard": True}} if first else {}))
+        extra = {"reply_markup": {"remove_keyboard": True}} if first else {}
+        # fonda yuboriladi: javob vaqtidan raqam ro'yxatda bor-yo'qligini bilib bo'lmasin
+        if self.async_send:
+            threading.Thread(target=self.send, args=(flow.chat_id, text), kwargs=extra, daemon=True).start()
+        else:
+            self.send(flow.chat_id, text, **extra)
 
     def new_flow(self, purpose: str, admin_id: int | None = None) -> Flow:
         if purpose not in PURPOSES:

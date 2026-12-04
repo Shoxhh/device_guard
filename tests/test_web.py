@@ -410,6 +410,7 @@ def tg(env):
     bot = TelegramAuth("123:abc", srv.hub)
     bot.username = "dg_test_bot"
     bot.sent = []
+    bot.async_send = False
     bot.send = lambda chat, text, **kw: bot.sent.append((str(chat), text))
     srv.tg = bot
     return bot

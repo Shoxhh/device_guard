@@ -866,8 +866,10 @@ class _Handler(BaseHTTPRequestHandler):
                 raise PermissionError("Avval Telegramdagi kodni kiriting")
             user = validate_admin_user(str(body.get("user") or "").strip())
             password = validate_password(str(body.get("password") or ""))
-            flow = tg.consume(flow.token, "reset")
-            who = self.app.reset_by_telegram(flow.admin_id, user, password)
+            if flow.admin_id is None:            # ro'yxatda yo'q raqam: kod hech qachon to'g'ri bo'lmaydi
+                raise PermissionError("Telegram raqami tasdiqlanmagan")
+            who = self.app.reset_by_telegram(flow.admin_id, user, password)   # login band bo'lsa: 400, kod saqlanadi
+            tg.consume(flow.token, "reset")
             log.info("Login/parol Telegram orqali tiklandi: %s (%s)", who.user, ip)
             token = self.app.new_session(who)
             return self._json(200, {"ok": True, "user": who.user},
