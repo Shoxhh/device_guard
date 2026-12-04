@@ -8,15 +8,41 @@ general:
 
 policy:
   mode: alert                # log_only | alert | block
-  unknown_device_action: alert
-  allowed_classes:           # har doim ruxsat etiladigan qurilma klasslari
-    - Keyboard
+                             # block: begona qurilma admin ruxsat bermaguncha o'chiriladi
+  allowed_classes:           # whitelistsiz ham ruxsat etiladigan klasslar (Windows PNPClass)
     - Mouse
-  critical_classes:          # begona bo'lsa CRITICAL
-    - HIDClass
+  critical_classes:          # begona bo'lsa CRITICAL (BadUSB); allowed_classes'dan ustun
     - Keyboard
+    - HIDClass
 
-alerts:
+monitor:
+  poll_seconds: 1            # WMI so'rov oralig'i
+  settle_seconds: 1.0        # bitta qurilmaning barcha PnP yozuvlarini kutish
+
+audit:                       # qurilma darajasidagi fayl faoliyati hisoboti
+  enabled: true
+  unknown_devices: true      # begona USB disklar har doim kuzatiladi
+  host_paths: []             # nusxalashni aniqlash uchun papkalar; bo'sh = Desktop, Documents, Downloads
+  telegram_summary: true     # qurilma uzilganda Telegramga qisqa hisobot
+
+web:                         # markaziy veb-panel: barcha kompyuterlar bitta sahifada
+  enabled: false             # veb-panel agenti
+  url: "http://SERVER_IP:8800"   # `deviceguard server` ishlayotgan kompyuter
+  agent_key: "AGENT_KALITI_SHU_YERGA"   # serverdagi server.agent_key bilan bir xil
+  sync_seconds: 5            # serverga ulanish oralig'i (buyruqlar shu tezlikda yetadi)
+  ca_file: ""                # https + o'zi imzolagan sertifikat bo'lsa: sertifikat fayli
+
+server:                      # faqat admin kompyuterida: deviceguard server
+  host: "0.0.0.0"
+  port: 8800
+  agent_key: "AGENT_KALITI_SHU_YERGA"   # yaratish: deviceguard server --new-key
+  admin_user: admin
+  admin_password: "ADMIN_PAROLI_SHU_YERGA"   # xesh: deviceguard server --hash-password
+  tls_cert: ""               # https uchun (tavsiya etiladi): sertifikat va kalit fayllari
+  tls_key: ""
+  offline_after: 30          # shuncha soniya aloqa bo'lmasa kompyuter "oflayn"
+
+alerts:                      # qo'shimcha kanallar (ixtiyoriy)
   telegram:
     enabled: true
     bot_token: "BOT_TOKEN_SHU_YERGA"
@@ -26,7 +52,7 @@ alerts:
     smtp_host: "smtp.example.com"
     smtp_port: 587
     username: "alerts@example.com"
-    password: "PAROL"
+    password: "PAROL"         # Gmail: App Password; yoki DEVICEGUARD_SMTP_PASSWORD muhit o'zgaruvchisi
     to: ["admin@example.com"]
   windows_toast:
     enabled: true

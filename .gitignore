@@ -18,3 +18,9 @@ venv/
 .vscode/
 .idea/
 Thumbs.db
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv-build/
+lab/vm-results/

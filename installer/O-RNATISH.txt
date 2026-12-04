@@ -1,0 +1,36 @@
+DeviceGuard - Windows'ga o'rnatish
+==================================
+
+Talablar: Windows 10/11 yoki Server 2016+, Administrator huquqi. Python kerak emas.
+
+1. Arxivni istalgan papkaga oching (masalan Desktop\DeviceGuard).
+2. Ishonchli qurilmalaringizni (sichqoncha, klaviatura, o'z fleshkangiz) ulang.
+3. install.bat ustida ikki marta bosing va "Ha" (UAC) ni tanlang.
+4. Telegram bot tokeni va chat_id so'raladi.
+   - Token: Telegramda @BotFather -> /newbot
+   - chat_id: bilmasangiz bo'sh qoldiring, botga /start yozing - o'rnatuvchi o'zi topadi.
+   Bir nechta kompyuterga o'rnatishda: tayyor config.yaml ni install.bat yoniga qo'ying,
+   shunda hech narsa so'ralmaydi.
+5. Oxirida Telegramga "DeviceGuard test xabari" keladi.
+
+Tayyor. DeviceGuard Windows yonganda avtomatik ishga tushadi (SYSTEM nomidan),
+to'xtatilsa o'zi qayta ishga tushadi.
+
+Telegram buyruqlari: /devices, /report 24h, /help
+
+Administrator terminalda (cmd yoki PowerShell):
+  deviceguard status                  holat
+  deviceguard scan                    hozir ulangan qurilmalar
+  deviceguard events --last 24h       hodisalar
+  deviceguard whitelist list          ruxsat etilganlar
+  deviceguard report --format html -o hisobot.html
+
+Fayllar:
+  C:\Program Files\DeviceGuard\        dastur
+  C:\ProgramData\DeviceGuard\          config.yaml, baza, loglar (faqat Administrator)
+
+O'chirish: uninstall.bat
+
+Eslatma: Windows Defender / SmartScreen noma'lum .exe haqida ogohlantirishi mumkin
+("More info" -> "Run anyway"). Foydalanuvchilarni qurilma hodisalari log qilinishi haqida
+xabardor qiling.

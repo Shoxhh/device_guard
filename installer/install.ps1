@@ -1,0 +1,153 @@
+# DeviceGuard o'rnatuvchisi. install.bat orqali (Administrator) ishga tushiring yoki:
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -ServerUrl http://192.168.1.10:8800 -AgentKey KALIT
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -BotToken 123:ABC -ChatId 123456789
+#
+# Nima qiladi:
+#   1. app\ ni C:\Program Files\DeviceGuard ga nusxalaydi, PATH ga qo'shadi
+#   2. C:\ProgramData\DeviceGuard (config, baza, loglar) ga faqat SYSTEM va Administratorlar kira oladi
+#   3. config.yaml: -ConfigFile, yonidagi config.yaml, mavjud config yoki namunadan
+#      (veb-panel manzili va agent kaliti, panel bo'lmasa Telegram tokeni so'raladi)
+#   4. Hozir ulangan qurilmalarni whitelistga qo'shadi (-NoLearn bilan o'tkazib yuboriladi)
+#   5. "DeviceGuard" vazifasini SYSTEM nomidan, Windows yonganda ishga tushadigan qilib ro'yxatdan
+#      o'tkazadi; jarayon to'xtasa 1 daqiqa ichida qayta ishga tushadi
+#   6. Holatni tekshiradi: veb-panelga ulanadi yoki Telegramga test xabar yuboradi
+param(
+    [string]$ServerUrl,
+    [string]$AgentKey,
+    [string]$BotToken,
+    [string]$ChatId,
+    [ValidateSet("log_only", "alert", "block")][string]$Mode = "alert",
+    [string]$ConfigFile,
+    [switch]$NoLearn
+)
+$ErrorActionPreference = "Stop"
+
+function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
+
+$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw "Administrator sifatida ishga tushiring (install.bat ustida o'ng tugma -> Run as administrator)"
+}
+
+$Here = $PSScriptRoot
+$Src = Join-Path $Here "app"
+$Install = Join-Path $env:ProgramFiles "DeviceGuard"
+$Data = Join-Path $env:ProgramData "DeviceGuard"
+$Exe = Join-Path $Install "deviceguard.exe"
+$Cfg = Join-Path $Data "config.yaml"
+$TaskName = "DeviceGuard"
+
+if (-not (Test-Path (Join-Path $Src "deviceguard.exe"))) { throw "app\deviceguard.exe topilmadi: $Src" }
+
+Step "Eski nusxani to'xtatish"
+if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
+    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+}
+Get-Process deviceguard -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 1
+
+Step "Fayllarni nusxalash: $Install"
+robocopy $Src $Install /MIR /NFL /NDL /NJH /NJS | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy xatosi: $LASTEXITCODE" }
+$machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+if (($machinePath -split ";") -notcontains $Install) {
+    [Environment]::SetEnvironmentVariable("Path", "$machinePath;$Install", "Machine")
+}
+$env:Path = "$env:Path;$Install"
+
+Step "Ma'lumotlar papkasi va ruxsatlar: $Data"
+New-Item -ItemType Directory -Force (Join-Path $Data "logs") | Out-Null
+# Faqat SYSTEM (S-1-5-18) va Administrators (S-1-5-32-544); SID'lar Windows tiliga bog'liq emas (NFR-03).
+# Ruxsat faqat papkaga beriladi; ichidagi fayllar /reset bilan papkadan meros oladi
+# ((OI)(CI) fayllarga qo'llanmaydi - /T bilan berilsa fayl ruxsatsiz qolib, baza ochilmaydi).
+icacls $Data /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /Q | Out-Null
+if ($LASTEXITCODE) { throw "icacls xatosi" }
+if (Get-ChildItem $Data -Force) {
+    icacls "$Data\*" /reset /T /C /Q | Out-Null
+    if ($LASTEXITCODE) { throw "icacls /reset xatosi" }
+}
+
+Step "Konfiguratsiya: $Cfg"
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$besideCfg = Join-Path $Here "config.yaml"
+if ($ConfigFile) {
+    Copy-Item $ConfigFile $Cfg -Force
+    Write-Host "  $ConfigFile dan olindi"
+} elseif (Test-Path $besideCfg) {
+    Copy-Item $besideCfg $Cfg -Force
+    Write-Host "  o'rnatuvchi yonidagi config.yaml dan olindi"
+} elseif ((Test-Path $Cfg) -and -not $BotToken -and -not $ServerUrl) {
+    Write-Host "  mavjud config saqlandi"
+} else {
+    if (-not $ServerUrl -and -not $BotToken) {
+        $ServerUrl = Read-Host "Veb-panel manzili (masalan http://192.168.1.10:8800), bo'sh qoldirsangiz Telegram"
+    }
+    if ($ServerUrl -and -not $AgentKey) { $AgentKey = Read-Host "Agent kaliti (serverdagi server.agent_key)" }
+    if (-not $ServerUrl -and -not $BotToken) {
+        $BotToken = Read-Host "Telegram bot tokeni (BotFather), bo'sh qoldirsangiz faqat log"
+    }
+    if ($BotToken -and -not $ChatId) {
+        $ChatId = Read-Host "Telegram chat_id (bilmasangiz bo'sh qoldiring - botga /start yozib, keyin aniqlaymiz)"
+    }
+    $text = [IO.File]::ReadAllText((Join-Path $Here "config.example.yaml"))
+    $text = $text.Replace("mode: alert ", "mode: $Mode ")
+    if ($ServerUrl) {
+        $text = $text.Replace("enabled: false             # veb-panel", "enabled: true              # veb-panel")
+        $text = $text.Replace("http://SERVER_IP:8800", $ServerUrl.TrimEnd("/"))
+        $text = $text.Replace("AGENT_KALITI_SHU_YERGA", $AgentKey)
+    }
+    if ($BotToken) { $text = $text.Replace("BOT_TOKEN_SHU_YERGA", $BotToken) }
+    if ($ChatId) { $text = $text.Replace("ADMIN_CHAT_ID", $ChatId) }
+    [IO.File]::WriteAllText($Cfg, $text, $utf8)
+    if ($BotToken -and -not $ChatId) {
+        Write-Host "  Telegramda botingizga /start yozing, keyin Enter bosing..." -ForegroundColor Yellow
+        [void](Read-Host)
+        & $Exe -c $Cfg alert chat-id
+        $ChatId = Read-Host "Yuqoridagi chat_id ni kiriting"
+        $text = $text.Replace("ADMIN_CHAT_ID", $ChatId)
+        [IO.File]::WriteAllText($Cfg, $text, $utf8)
+    }
+}
+
+# Bundan keyin deviceguard.exe stderr'ga log yozadi; PowerShell 5.1 buni xato deb to'xtamasin
+$ErrorActionPreference = "Continue"
+
+if (-not $NoLearn) {
+    Step "Hozir ulangan qurilmalarni whitelistga qo'shish (ishonchli deb)"
+    & $Exe -c $Cfg whitelist learn
+}
+
+Step "Avtomatik ishga tushish (SYSTEM nomidan, Windows yonganda)"
+$action = New-ScheduledTaskAction -Execute $Exe -Argument "-c `"$Cfg`" run" -WorkingDirectory $Data
+$triggers = @(
+    (New-ScheduledTaskTrigger -AtStartup),
+    # jarayon o'ldirilsa 1 daqiqada qayta ishga tushadi; nusxa ishlayotgan bo'lsa e'tiborsiz qoladi.
+    # (RestartCount faqat vazifa ishga tusha olmaganda ishlaydi, dastur yiqilganda emas)
+    (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1))
+)
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -StartWhenAvailable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+$taskPrincipal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers -Settings $settings `
+    -Principal $taskPrincipal -Description "DeviceGuard: begona USB qurilmalarni aniqlash" -Force `
+    -ErrorAction Stop | Out-Null
+Start-ScheduledTask -TaskName $TaskName
+
+Step "Tekshirish"
+Start-Sleep -Seconds 5
+$proc = Get-Process deviceguard -ErrorAction SilentlyContinue
+if ($proc) { Write-Host "  Monitor ishlayapti (PID $($proc.Id -join ', '))" -ForegroundColor Green }
+else { Write-Warning "Monitor ishga tushmadi: $Data\logs\deviceguard.log ni ko'ring" }
+& $Exe -c $Cfg status
+if (Select-String -Path $Cfg -Pattern "enabled: true\s+# veb-panel" -Quiet) {
+    & $Exe -c $Cfg web test
+    if ($LASTEXITCODE) { Write-Warning "Veb-panelga ulanib bo'lmadi (manzil, agent kaliti, firewall yoki server ishlayotganini tekshiring)" }
+} else {
+    & $Exe -c $Cfg alert test
+    if ($LASTEXITCODE) { Write-Warning "Telegram test xabari yuborilmadi (token/chat_id yoki internetni tekshiring)" }
+}
+
+Write-Host "`nDeviceGuard o'rnatildi." -ForegroundColor Green
+Write-Host "  Buyruqlar (Administrator terminalda): deviceguard status | scan | events --last 24h | report"
+Write-Host "  O'chirish: uninstall.bat"
