@@ -50,8 +50,13 @@ Get-Process deviceguard -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
 
 Step "Fayllarni nusxalash: $Install"
-robocopy $Src $Install /MIR /NFL /NDL /NJH /NJS | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "robocopy xatosi: $LASTEXITCODE" }
+# eski jarayon fayllarni bir necha soniya band qilib turishi mumkin: bir necha marta urinamiz
+for ($i = 1; $i -le 10; $i++) {
+    robocopy $Src $Install /MIR /NFL /NDL /NJH /NJS /R:2 /W:1 | Out-Null
+    if ($LASTEXITCODE -lt 8) { break }
+    if ($i -eq 10) { throw "robocopy xatosi: $LASTEXITCODE" }
+    Start-Sleep -Seconds 3
+}
 $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
 if (($machinePath -split ";") -notcontains $Install) {
     [Environment]::SetEnvironmentVariable("Path", "$machinePath;$Install", "Machine")
