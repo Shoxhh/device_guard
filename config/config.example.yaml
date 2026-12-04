@@ -37,6 +37,7 @@ server:                      # faqat admin kompyuterida: deviceguard server
   port: 8800
   agent_key: ""              # eski umumiy kalit (ixtiyoriy). Bo'sh: kompyuterlar faqat ulanish kodi bilan ulanadi
   registration: true         # login sahifasida "Ro'yxatdan o'tish" (yangi adminlar faqat o'z guruhlarini ko'radi)
+  telegram_bot_token: ""     # @BotFather tokeni: ro'yxatdan o'tishda raqam tasdig'i va parolni tiklash (OTP)
   admin_user: admin
   admin_password: "ADMIN_PAROLI_SHU_YERGA"   # xesh: deviceguard server --hash-password
   tls_cert: ""               # https uchun (tavsiya etiladi): sertifikat va kalit fayllari

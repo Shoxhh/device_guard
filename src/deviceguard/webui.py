@@ -207,6 +207,16 @@ td.wrap{white-space:normal;min-width:200px}
 .modal h2{margin:0 0 4px;font-size:17px}
 .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 .switch{color:var(--muted);font-size:13.5px;margin-top:16px;text-align:center}
+/* telegram */
+.tgbox{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:16px;background:var(--panel)}
+.tgbox .st{font-size:13px;color:var(--muted);margin:8px 0 0}
+.tgbox .st.ok{color:var(--ok)}
+.tgbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px;border-radius:10px;background:#229ED9;color:#fff;text-decoration:none;font-weight:600;margin-top:10px}
+.tgbtn:hover{filter:brightness(1.07)}
+.otp{display:flex;gap:8px;margin-top:10px}
+.otp input{flex:1;min-width:0;font:600 20px/1 ui-monospace,Consolas,monospace;letter-spacing:.35em;text-align:center;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text)}
+.otp input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.linkrow{display:flex;justify-content:space-between;margin-top:10px;font-size:13px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,10px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -265,13 +275,40 @@ td.wrap{white-space:normal;min-width:200px}
       <div class="logo"><span class="mark"><svg class="ico"><use href="#i-shield"/></svg></span>DeviceGuard</div>
       <h1 id="lTitle">Xush kelibsiz</h1>
       <div class="muted" id="lSub">Davom etish uchun hisobingizga kiring</div>
+      <div id="regTg" hidden></div>
+      <div id="credBox">
       <label class="field"><span>Login</span><input id="u" name="username" autocomplete="username" required></label>
       <label class="field"><span>Parol</span><input id="p" name="password" type="password" autocomplete="current-password" required></label>
       <label class="field" id="p2Box" hidden><span>Parolni qayta kiriting</span><input id="p2" type="password" autocomplete="new-password"></label>
       <button class="btn primary" type="submit" id="loginBtn">Kirish</button>
+      </div>
       <div class="err" id="loginErr"></div>
+      <div class="switch" id="forgotRow" hidden><button class="link" type="button" id="forgotBtn">Login yoki parolni unutdim</button></div>
       <div class="switch" id="lSwitch" hidden><span id="lSwitchText">Hisobingiz yo'qmi?</span>
         <button class="link" type="button" id="lSwitchBtn">Ro'yxatdan o'tish</button></div>
+    </form>
+    <form id="forgotForm" hidden autocomplete="off">
+      <div class="logo"><span class="mark"><svg class="ico"><use href="#i-shield"/></svg></span>DeviceGuard</div>
+      <h1>Hisobni tiklash</h1>
+      <div class="muted" id="fSub">Hisobingizga ulangan Telegram raqamini kiriting. Botga 6 xonali kod va loginingiz yuboriladi.</div>
+      <div id="fStep1">
+        <label class="field"><span>Telefon raqam</span><input id="fPhone" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel"></label>
+        <button class="btn primary" type="button" id="fSend">Kod yuborish</button>
+      </div>
+      <div id="fStep2" hidden>
+        <div class="tgbox"><b>Telegramga kelgan kod</b>
+          <div class="otp"><input id="fCode" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></div>
+          <div class="linkrow"><button class="link" type="button" id="fResend">Qayta yuborish</button><span class="muted" id="fWait"></span></div></div>
+        <button class="btn primary" type="button" id="fVerify">Tasdiqlash</button>
+      </div>
+      <div id="fStep3" hidden>
+        <label class="field"><span>Yangi login</span><input id="fUser" autocomplete="username"></label>
+        <label class="field"><span>Yangi parol (kamida 8 belgi)</span><input id="fPass" type="password" autocomplete="new-password"></label>
+        <label class="field"><span>Yangi parolni qayta kiriting</span><input id="fPass2" type="password" autocomplete="new-password"></label>
+        <button class="btn primary" type="button" id="fSave">Saqlash va kirish</button>
+      </div>
+      <div class="err" id="fErr"></div>
+      <div class="switch"><button class="link" type="button" id="fBack">Kirish sahifasiga qaytish</button></div>
     </form>
   </div>
 </div>
@@ -372,7 +409,7 @@ td.wrap{white-space:normal;min-width:200px}
       <div data-view="admins" hidden>
         <div class="card"><header><h2>Adminlar</h2><span class="count" id="admCount">0</span><span class="sp"></span>
           <span class="muted" id="regState"></span></header>
-          <div class="tw"><table><thead><tr><th>Login</th><th>Holat</th><th>Guruhlar</th><th>Kompyuterlar</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th></th></tr></thead>
+          <div class="tw"><table><thead><tr><th>Login</th><th>Telegram</th><th>Holat</th><th>Guruhlar</th><th>Kompyuterlar</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th></th></tr></thead>
             <tbody id="admins"></tbody></table></div>
           <div class="empty" id="admEmpty" hidden><svg width="40" height="40"><use href="#i-user"/></svg><div class="big">Boshqa admin yo'q</div>
             Yangi adminlar login sahifasidagi "Ro'yxatdan o'tish" orqali qo'shiladi va faqat o'z guruhlarini ko'radi.</div></div>
@@ -380,6 +417,9 @@ td.wrap{white-space:normal;min-width:200px}
 
       <!-- PROFIL -->
       <div data-view="profile" hidden>
+        <div class="card form-card" style="margin-bottom:16px" id="tgCard" hidden><header><h2>Telegram</h2><span class="sp"></span><span id="tgState"></span></header>
+          <div class="pad"><div class="muted" id="tgInfo"></div><div id="tgLinkBox"></div>
+            <div style="margin-top:12px"><button class="btn" type="button" id="tgLinkBtn">Telegramni ulash</button></div></div></div>
         <div class="card form-card"><header><h2>Login va parolni almashtirish</h2></header>
           <form class="pad" id="acctForm" autocomplete="off">
             <div class="muted">Saqlangandan keyin boshqa barcha brauzerlardagi kirishlar yopiladi.</div>
@@ -504,6 +544,7 @@ function go(v, keepHash){
   if (!keepHash) setHash();
   if (v==="profile" && data && !$("aUser").value) $("aUser").value = data.admin;
   if (v==="admins") loadAdmins();
+  if (v==="profile") loadMe();
   window.scrollTo(0,0);
 }
 function setHash(){ const h = "#"+view+(openAgent?"/"+encodeURIComponent(openAgent):"");
@@ -523,20 +564,67 @@ async function api(path, body){
 function showLogin(){ clearInterval(timer); timer=null; $("app").hidden=true; $("login").hidden=false; closeDrawer(true); $("u").focus(); }
 function showApp(){ $("login").hidden=true; $("app").hidden=false; if(!timer) timer=setInterval(refresh,5000); }
 
-let regMode = false;
+/* Telegram orqali raqamni tasdiqlash: havola -> botga raqam -> kod */
+let pub = {registration:false, telegram:false};
+function tgFlow(box, purpose, onDone){
+  let token = null, poll = null;
+  const st = h("div",{class:"st"},"Havola tayyorlanmoqda...");
+  const code = h("input",{inputmode:"numeric",maxlength:"6",placeholder:"••••••",autocomplete:"one-time-code"});
+  const otp = h("div",{hidden:true}, h("div",{class:"otp"},code),
+    h("div",{class:"linkrow"}, h("button",{class:"link",type:"button",onclick:resend},"Qayta yuborish"), h("span",{class:"muted"})),
+    h("button",{class:"btn primary",type:"button",style:"width:100%;margin-top:10px;justify-content:center",onclick:verify},"Kodni tasdiqlash"));
+  const a = h("a",{class:"tgbtn",target:"_blank",rel:"noopener",hidden:true},"Telegram botni ochish");
+  box.replaceChildren(h("div",{class:"tgbox"},
+    h("b",{}, purpose==="register" ? "1-qadam: Telegram raqamingizni tasdiqlang" : "Telegram raqamingizni ulang"),
+    h("ol",{class:"steps",style:"margin-top:8px"}, h("li",{},"Pastdagi tugma bilan botni oching va Start bosing."),
+      h("li",{},"\"Raqamni yuborish\" tugmasini bosing."), h("li",{},"Bot yuborgan 6 xonali kodni shu yerga kiriting.")),
+    a, st, otp));
+  function stop(){ clearInterval(poll); poll = null; }
+  async function check(){
+    if (!token) return;
+    let r; try { r = await (await fetch("/api/tg/status?token="+encodeURIComponent(token))).json(); } catch(e){ return; }
+    if (r.state === "code_sent" || r.state === "verified"){ st.textContent = "Kod "+r.phone+" raqamli Telegramga yuborildi."; otp.hidden = false;
+      if (document.activeElement !== code) code.focus(); stop(); }
+    else if (r.state === "expired"){ st.textContent = "Muddati tugadi yoki bekor qilindi. Sahifani yangilab qaytadan boshlang."; stop(); }
+  }
+  async function resend(){ try { await api("/api/tg/resend",{token}); st.textContent="Kod qayta yuborildi."; }
+    catch(e){ st.textContent = e.message; } }
+  async function verify(){
+    try { await api("/api/tg/verify",{token, code:code.value}); stop();
+      box.replaceChildren(h("div",{class:"tgbox"}, h("div",{class:"st ok"},"✓ Telegram raqami tasdiqlandi"))); onDone(token); }
+    catch(e){ st.textContent = e.message; }
+  }
+  code.addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); verify(); } });
+  (async () => {
+    try { const r = await api("/api/tg/start",{purpose}); token = r.token; a.href = r.url; a.hidden = false;
+      st.textContent = "Bot: @"+r.bot+". Raqamingizni yuborishingizni kutyapmiz..."; poll = setInterval(check, 2000); }
+    catch(e){ st.textContent = "Xato: "+e.message; }
+  })();
+  return { stop };
+}
+
+let regMode = false, regToken = null, regFlow = null;
 function setRegMode(on){
   regMode = on; $("loginErr").textContent = "";
   $("lTitle").textContent = on ? "Ro'yxatdan o'tish" : "Xush kelibsiz";
   $("lSub").textContent = on ? "Yangi admin hisobini yarating. Siz faqat o'z guruhlaringizdagi kompyuterlarni ko'rasiz."
                              : "Davom etish uchun hisobingizga kiring";
   $("p2Box").hidden = !on; $("p2").required = on;
+  if (regFlow){ regFlow.stop(); regFlow = null; }
+  regToken = null;
+  const needTg = on && pub.telegram;
+  $("regTg").hidden = !needTg; $("credBox").hidden = needTg; $("forgotRow").hidden = on || !pub.telegram;
+  if (needTg){ $("lSub").textContent = "Avval Telegram raqamingizni tasdiqlang, keyin login va parol tanlaysiz.";
+    regFlow = tgFlow($("regTg"), "register", t => { regToken = t; $("credBox").hidden = false; $("u").focus();
+      $("lSub").textContent = "2-qadam: login va parol tanlang."; }); }
   $("p").autocomplete = on ? "new-password" : "current-password";
   $("loginBtn").textContent = on ? "Hisob yaratish" : "Kirish";
   $("lSwitchText").textContent = on ? "Hisobingiz bormi?" : "Hisobingiz yo'qmi?";
   $("lSwitchBtn").textContent = on ? "Kirish" : "Ro'yxatdan o'tish";
 }
 $("lSwitchBtn").addEventListener("click", ()=>setRegMode(!regMode));
-fetch("/api/public").then(r=>r.json()).then(j=>{ $("lSwitch").hidden = !j.registration; }).catch(()=>{});
+fetch("/api/public").then(r=>r.json()).then(j=>{ pub = j; $("lSwitch").hidden = !j.registration;
+  $("forgotRow").hidden = !j.telegram || regMode; }).catch(()=>{});
 $("loginForm").addEventListener("submit", async e=>{
   e.preventDefault(); $("loginErr").textContent="";
   const reg = regMode;
@@ -545,7 +633,7 @@ $("loginForm").addEventListener("submit", async e=>{
     if ($("p").value.length < 8){ $("loginErr").textContent="Parol kamida 8 belgi bo'lsin"; return; }
   }
   $("loginBtn").disabled=true;
-  try { await api(reg ? "/api/register" : "/api/login",{user:$("u").value.trim(),password:$("p").value});
+  try { await api(reg ? "/api/register" : "/api/login",{user:$("u").value.trim(),password:$("p").value,tg_token:regToken});
     $("p").value=""; $("p2").value="";
     if (reg){ setRegMode(false); go("groups"); toast("Hisob yaratildi. Kompyuterlarni ulash uchun kod oling"); }
     showApp(); refresh(); }
@@ -738,6 +826,52 @@ $("dForget").addEventListener("click", async ()=>{
   try { await api("/api/forget",{agent:openAgent}); closeDrawer(); toast("O'chirildi"); refresh(); } catch(e){ toast("Xato: "+e.message); }
 });
 
+/* login/parolni unutdim */
+let fToken = null;
+function fShow(n){ for (const i of [1,2,3]) $("fStep"+i).hidden = i!==n; $("fErr").textContent=""; }
+$("forgotBtn").addEventListener("click", ()=>{ $("loginForm").hidden=true; $("forgotForm").hidden=false; fShow(1); $("fPhone").focus(); });
+$("fBack").addEventListener("click", ()=>{ $("forgotForm").hidden=true; $("loginForm").hidden=false; fToken=null; });
+$("fSend").addEventListener("click", async ()=>{
+  $("fErr").textContent="";
+  try { const r = await api("/api/tg/forgot",{phone:$("fPhone").value}); fToken = r.token; fShow(2);
+    $("fSub").textContent = r.message; $("fCode").focus(); }
+  catch(e){ $("fErr").textContent = e.message; }
+});
+$("fResend").addEventListener("click", async ()=>{ try { await api("/api/tg/resend",{token:fToken}); $("fWait").textContent="yuborildi"; }
+  catch(e){ $("fErr").textContent = e.message; } });
+async function fVerify(){ $("fErr").textContent="";
+  try { await api("/api/tg/verify",{token:fToken, code:$("fCode").value}); fShow(3);
+    $("fSub").textContent = "Kod tasdiqlandi. Yangi login va parolni kiriting (loginingiz botdagi xabarda)."; $("fUser").focus(); }
+  catch(e){ $("fErr").textContent = e.message; } }
+$("fVerify").addEventListener("click", fVerify);
+$("fCode").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); fVerify(); } });
+$("fSave").addEventListener("click", async ()=>{
+  $("fErr").textContent="";
+  if ($("fPass").value !== $("fPass2").value){ $("fErr").textContent="Parollar mos emas"; return; }
+  try { await api("/api/tg/reset",{token:fToken, user:$("fUser").value.trim(), password:$("fPass").value});
+    $("forgotForm").hidden=true; $("loginForm").hidden=false; for (const id of ["fPass","fPass2","fCode","fPhone"]) $(id).value="";
+    toast("Login va parol yangilandi"); showApp(); refresh(); }
+  catch(e){ $("fErr").textContent = e.message; }
+});
+
+/* profil: Telegramni ulash */
+let linkFlow = null;
+async function loadMe(){
+  let me; try { me = await api("/api/me"); } catch(e){ return; }
+  $("tgCard").hidden = !me.telegram;
+  $("tgState").replaceChildren(me.phone ? h("span",{class:"badge b-ok"},"ulangan") : h("span",{class:"badge b-warn"},"ulanmagan"));
+  $("tgInfo").textContent = me.phone ? "Raqam: "+me.phone+". Login yoki parolni unutsangiz, login sahifasidagi \"Login yoki parolni unutdim\" orqali tiklaysiz."
+    : "Telegram ulansa, login yoki parolni unutganingizda botga keladigan kod bilan tiklay olasiz.";
+  $("tgLinkBtn").textContent = me.phone ? "Boshqa raqamga almashtirish" : "Telegramni ulash";
+}
+$("tgLinkBtn").addEventListener("click", ()=>{
+  if (linkFlow) linkFlow.stop();
+  linkFlow = tgFlow($("tgLinkBox"), "link", async t => {
+    try { const r = await api("/api/tg/link",{token:t}); toast("Telegram ulandi: "+r.phone); loadMe(); }
+    catch(e){ toast("Xato: "+e.message); }
+  });
+});
+
 /* guruhlar va ulanish kodlari */
 const MINUTES = [[15,"15 daqiqa"],[60,"1 soat"],[240,"4 soat"],[1440,"1 kun"]];
 function left(ts){ const s = Math.max(0, (new Date(ts) - Date.now())/1000);
@@ -804,6 +938,7 @@ async function loadAdmins(){
   $("regState").textContent = r.registration ? "Ro'yxatdan o'tish ochiq" : "Ro'yxatdan o'tish yopiq";
   $("admins").replaceChildren(...r.admins.map(a => h("tr",{},
     h("td",{},h("div",{class:"host"},h("div",{class:"avatar",style:"width:30px;height:30px;font-size:13px"},a.username.slice(0,1)),h("b",{},a.username))),
+    h("td",{class:"mono"},a.phone || "–"),
     h("td",{},a.disabled ? h("span",{class:"badge b-bad"},"bloklangan") : h("span",{class:"badge b-ok"},"faol")),
     h("td",{},a.groups), h("td",{},a.computers), h("td",{title:fmt(a.created)},ago(a.created)),
     h("td",{title:fmt(a.last_login)},a.last_login?ago(a.last_login):"hali kirmagan"),

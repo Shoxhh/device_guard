@@ -151,3 +151,16 @@ faqat o'z guruhlari va kompyuterlarini ko'radi. Ro'yxatdan o'tishni yopish: `ser
 
 Eski `server.agent_key` (umumiy kalit) o'tish davrida ishlashda davom etadi; bunday kompyuterlar panelda
 "biriktirilmagan" bo'lib, faqat bosh adminga ko'rinadi. Hammasi kod bilan qayta ulangach, `agent_key` ni bo'sh qoldiring.
+
+## Telegram orqali tasdiqlash va parolni tiklash
+
+`server.telegram_bot_token` (yoki `DEVICEGUARD_BOT_TOKEN`) berilsa, panel serveri o'zi Telegram botni
+ishga tushiradi (getUpdates, webhook va qo'shimcha port kerak emas):
+
+- **Ro'yxatdan o'tish**: panel bot havolasini beradi -> botda Start -> "Raqamni yuborish" (faqat o'z
+  hisobining raqami qabul qilinadi) -> botga kelgan 6 xonali kod panelga kiritiladi -> login va parol.
+- **Login yoki parolni unutdim**: raqam kiritiladi -> raqamga bog'langan chatga kod va login yuboriladi ->
+  kod -> yangi login va parol. Ro'yxatda yo'q raqamga ham javob bir xil (raqamni sinab bo'lmaydi).
+- **Profil -> Telegram**: bosh admin va eski hisoblar raqamini shu yerda ulaydi.
+- Cheklovlar: kod 5 daqiqa, 5 ta xato urinishda bekor, qayta yuborish 60 soniyadan keyin (ko'pi bilan 3),
+  bitta raqamga soatiga 5 ta tiklash kodi, IP bo'yicha 5 daqiqada 10 ta so'rov.

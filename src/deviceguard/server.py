@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS enroll_codes (
 );
 """
 AGENT_COLUMNS = {"group_id": "INTEGER", "key_hash": "TEXT", "enrolled_at": "TEXT"}
+ADMIN_COLUMNS = {"phone": "TEXT", "tg_chat": "TEXT"}
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"     # 0/O, 1/I/L kabi chalkash belgilarsiz
 CODE_MINUTES = (15, 60, 240, 1440)
 DEFAULT_GROUP = "Asosiy guruh"
@@ -157,6 +158,10 @@ class Hub:
         for col, typ in AGENT_COLUMNS.items():
             if col not in cols:
                 self.db.execute(f"ALTER TABLE agents ADD COLUMN {col} {typ}")
+        cols = {r["name"] for r in self.db.execute("PRAGMA table_info(admins)")}
+        for col, typ in ADMIN_COLUMNS.items():
+            if col not in cols:
+                self.db.execute(f"ALTER TABLE admins ADD COLUMN {col} {typ}")
         self.db.execute("CREATE INDEX IF NOT EXISTS agents_key ON agents(key_hash)")
         self.db.execute("CREATE INDEX IF NOT EXISTS agents_group ON agents(group_id)")
         if not self.db.execute("SELECT 1 FROM groups WHERE owner=0").fetchone():
@@ -164,6 +169,7 @@ class Hub:
         self.db.commit()
         self.lock = threading.Lock()
         self.offline_after = offline_after
+        self.owner_user = "admin"           # WebServer to'ldiradi (Telegram orqali tiklashda login aytiladi)
 
     # --- agent ---
     def sync(self, body: dict, ip: str) -> dict:
@@ -424,6 +430,47 @@ class Hub:
             row = self.db.execute("SELECT id FROM agents WHERE key_hash=?", (key_hash(key),)).fetchone()
         return row["id"] if row else None
 
+    # --- Telegram: raqam va chat (bosh admin uchun settings jadvalida) ---
+    def admin_by_phone(self, phone: str) -> int | None:
+        with self.lock:
+            row = self.db.execute("SELECT value FROM settings WHERE key='owner_phone'").fetchone()
+            if row and row["value"] == phone:
+                return 0
+            row = self.db.execute("SELECT id FROM admins WHERE phone=?", (phone,)).fetchone()
+        return row["id"] if row else None
+
+    def admin_chat(self, aid: int | None) -> tuple[str | None, str | None]:
+        """(chat_id, login) yoki (None, None)."""
+        with self.lock:
+            if aid == 0:
+                row = self.db.execute("SELECT value FROM settings WHERE key='owner_chat'").fetchone()
+                return (row["value"] if row else None), self.owner_user
+            row = self.db.execute("SELECT tg_chat, username, disabled FROM admins WHERE id=?", (aid,)).fetchone()
+        if row is None or row["disabled"]:
+            return None, None
+        return row["tg_chat"], row["username"]
+
+    def admin_phone(self, aid: int) -> str:
+        with self.lock:
+            if aid == 0:
+                row = self.db.execute("SELECT value AS phone FROM settings WHERE key='owner_phone'").fetchone()
+            else:
+                row = self.db.execute("SELECT phone FROM admins WHERE id=?", (aid,)).fetchone()
+        return (row["phone"] if row else None) or ""
+
+    def set_telegram(self, aid: int, phone: str, chat: str) -> None:
+        with self.lock, self.db:
+            other = self.db.execute("SELECT id FROM admins WHERE phone=? AND id!=?", (phone, aid)).fetchone()
+            owner = self.db.execute("SELECT value FROM settings WHERE key='owner_phone'").fetchone()
+            if other or (aid != 0 and owner and owner["value"] == phone):
+                raise ValueError("Bu raqam boshqa hisobga ulangan")
+            if aid == 0:
+                self.db.executemany("INSERT INTO settings (key, value) VALUES (?,?) "
+                                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                                    [("owner_phone", phone), ("owner_chat", chat)])
+            elif self.db.execute("UPDATE admins SET phone=?, tg_chat=? WHERE id=?", (phone, chat, aid)).rowcount != 1:
+                raise LookupError("admin topilmadi")
+
     # --- qo'shimcha adminlar ---
     def find_admin(self, user: str) -> sqlite3.Row | None:
         with self.lock:
@@ -433,12 +480,15 @@ class Hub:
         with self.lock:
             return self.db.execute("SELECT * FROM admins WHERE id=?", (aid,)).fetchone()
 
-    def create_admin(self, user: str, password_hash: str) -> int:
+    def create_admin(self, user: str, password_hash: str, phone: str | None = None, chat: str | None = None) -> int:
         with self.lock, self.db:
             if self.db.execute("SELECT 1 FROM admins WHERE username=?", (user,)).fetchone():
                 raise ValueError("Bu login band. Boshqasini tanlang")
-            aid = self.db.execute("INSERT INTO admins (username, password, created) VALUES (?,?,?)",
-                                  (user, password_hash, utcnow())).lastrowid
+            if phone and self.db.execute("SELECT 1 FROM admins WHERE phone=? UNION SELECT 1 FROM settings "
+                                         "WHERE key='owner_phone' AND value=?", (phone, phone)).fetchone():
+                raise ValueError("Bu raqam boshqa hisobga ulangan")
+            aid = self.db.execute("INSERT INTO admins (username, password, created, phone, tg_chat) "
+                                  "VALUES (?,?,?,?,?)", (user, password_hash, utcnow(), phone, chat)).lastrowid
             self.db.execute("INSERT INTO groups (owner, name, created) VALUES (?,?,?)", (aid, DEFAULT_GROUP, utcnow()))
         return aid
 
@@ -466,6 +516,8 @@ class Hub:
         with self.lock:
             return [dict(r) for r in self.db.execute(
                 "SELECT ad.id, ad.username, ad.created, ad.disabled, ad.last_login, "
+                "CASE WHEN ad.phone IS NULL THEN '' ELSE substr(ad.phone,1,4) || '***' || substr(ad.phone,-3) END "
+                "AS phone, "
                 "(SELECT COUNT(*) FROM groups g WHERE g.owner=ad.id) AS groups, "
                 "(SELECT COUNT(*) FROM agents a JOIN groups g ON g.id=a.group_id WHERE g.owner=ad.id) AS computers "
                 "FROM admins ad ORDER BY ad.id")]
@@ -620,7 +672,12 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path == "/healthz":
             return self._json(200, {"ok": True})
         if url.path == "/api/public":
-            return self._json(200, {"registration": self.app.registration, "version": __version__})
+            return self._json(200, {"registration": self.app.registration, "version": __version__,
+                                    "telegram": self.app.tg is not None})
+        if url.path == "/api/tg/status":
+            if self.app.tg is None:
+                return self._json(404, {"error": "Telegram bot sozlanmagan"})
+            return self._json(200, self.app.tg.status((parse_qs(url.query).get("token") or [""])[0]))
         if not url.path.startswith("/api/"):
             return self._json(404, {"error": "topilmadi"})
         admin = self._admin()
@@ -637,6 +694,11 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(200, data) if data else self._json(404, {"error": "kompyuter topilmadi"})
         if url.path == "/api/groups":
             return self._json(200, {"groups": self.app.hub.groups(admin)})
+        if url.path == "/api/me":
+            phone = self.app.hub.admin_phone(admin.id)
+            from .tgauth import mask_phone
+            return self._json(200, {"user": admin.user, "owner": admin.owner, "phone": mask_phone(phone),
+                                    "telegram": self.app.tg is not None})
         if url.path == "/api/admins":
             if not admin.owner:
                 return self._json(403, {"error": "faqat bosh admin uchun"})
@@ -661,6 +723,8 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json(403, {"error": "CSRF"})
             if path == "/api/register":
                 return self._register()
+            if path.startswith("/api/tg/") and path != "/api/tg/link":
+                return self._tg_public(path)
             admin = self._admin()
             if admin is None:
                 return self._json(401, {"error": "kirish kerak"})
@@ -701,11 +765,15 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"ok": hub.revoke_code(admin, str(body.get("code") or ""))})
             if path == "/api/admins/update":
                 return self._admins_update(admin, body)
+            if path == "/api/tg/link":
+                return self._tg_link(admin, body)
             return self._json(404, {"error": "topilmadi"})
         except LookupError as exc:
             return self._json(404, {"error": str(exc)})
         except PermissionError as exc:
             return self._json(403, {"error": str(exc)})
+        except RuntimeError as exc:
+            return self._json(503, {"error": str(exc)})
         except (ValueError, json.JSONDecodeError) as exc:
             return self._json(400, {"error": str(exc)})
         except Exception:
@@ -745,6 +813,76 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(403, {"error": str(exc)})
         return self._json(200, res)
 
+    def _tg(self):
+        if self.app.tg is None:
+            raise LookupError("Telegram bot sozlanmagan")
+        return self.app.tg
+
+    def _tg_public(self, path: str):
+        """Login sahifasidan (sessiyasiz): ro'yxatdan o'tish uchun havola, parolni tiklash, kodni tekshirish."""
+        tg, ip, body = self._tg(), self._ip(), self._body()
+        if path == "/api/tg/start":                 # {purpose: register | link}
+            purpose = str(body.get("purpose") or "register")
+            admin = self._admin()
+            if purpose == "link":
+                if admin is None:
+                    return self._json(401, {"error": "kirish kerak"})
+                flow = tg.new_flow("link", admin.id)
+            elif purpose == "register":
+                if not self.app.registration:
+                    return self._json(403, {"error": "Ro'yxatdan o'tish o'chirilgan"})
+                if self._limited("tgstart:" + ip):
+                    return
+                self.app.login_failed("tgstart:" + ip)
+                flow = tg.new_flow("register")
+            else:
+                raise ValueError("noto'g'ri so'rov")
+            if not tg.username:
+                raise RuntimeError("Telegram bot hali ulanmagan")
+            return self._json(200, {"token": flow.token, "url": tg.link(flow), "bot": tg.username})
+        if path == "/api/tg/forgot":                # {phone}
+            if self._limited("forgot:" + ip):
+                return
+            self.app.login_failed("forgot:" + ip)
+            flow = tg.start_reset(str(body.get("phone") or ""))
+            return self._json(200, {"token": flow.token, "message":
+                                    "Raqam ro'yxatda bo'lsa, Telegram botga 6 xonali kod yuborildi"})
+        if path == "/api/tg/resend":
+            tg.resend(str(body.get("token") or ""))
+            return self._json(200, {"ok": True})
+        if path == "/api/tg/verify":                # {token, code}
+            if self._limited("otp:" + ip):
+                return
+            try:
+                tg.verify(str(body.get("token") or ""), str(body.get("code") or ""))
+            except PermissionError:
+                self.app.login_failed("otp:" + ip)
+                time.sleep(1)
+                raise
+            return self._json(200, {"ok": True})
+        if path == "/api/tg/reset":                 # {token, user, password}
+            flow = tg.get(str(body.get("token") or ""), "reset")
+            if not flow.verified:
+                raise PermissionError("Avval Telegramdagi kodni kiriting")
+            user = validate_admin_user(str(body.get("user") or "").strip())
+            password = validate_password(str(body.get("password") or ""))
+            flow = tg.consume(flow.token, "reset")
+            who = self.app.reset_by_telegram(flow.admin_id, user, password)
+            log.info("Login/parol Telegram orqali tiklandi: %s (%s)", who.user, ip)
+            token = self.app.new_session(who)
+            return self._json(200, {"ok": True, "user": who.user},
+                              {"Set-Cookie": self.app.cookie(token, SESSION_HOURS * 3600)})
+        return self._json(404, {"error": "topilmadi"})
+
+    def _tg_link(self, admin: Who, body: dict):
+        flow = self._tg().consume(str(body.get("token") or ""), "link")
+        if flow.admin_id != admin.id:
+            raise PermissionError("So'rov boshqa hisobga tegishli")
+        self.app.hub.set_telegram(admin.id, flow.phone, flow.chat_id)
+        from .tgauth import mask_phone
+        log.info("Admin %s Telegramni uladi: %s", admin.user, mask_phone(flow.phone))
+        return self._json(200, {"ok": True, "phone": mask_phone(flow.phone)})
+
     def _register(self):
         if not self.app.registration:
             return self._json(403, {"error": "Ro'yxatdan o'tish o'chirilgan. Bosh admindan so'rang"})
@@ -756,8 +894,19 @@ class _Handler(BaseHTTPRequestHandler):
         password = validate_password(str(body.get("password") or ""))
         if user.lower() == self.app.admin_user.lower():
             raise ValueError("Bu login band. Boshqasini tanlang")
+        phone = chat = None
+        if self.app.tg is not None:                 # bot sozlangan bo'lsa raqam tasdig'i majburiy
+            if not body.get("tg_token"):
+                raise PermissionError("Avval Telegram raqamingizni tasdiqlang")
+            flow = self.app.tg.get(str(body.get("tg_token") or ""), "register")
+            if not flow.verified:
+                raise PermissionError("Avval Telegram raqamingizni tasdiqlang")
+            if self.app.hub.find_admin(user) is not None:
+                raise ValueError("Bu login band. Boshqasini tanlang")
+            flow = self.app.tg.consume(flow.token, "register")
+            phone, chat = flow.phone, flow.chat_id
         self.app.login_failed("register:" + ip)          # spamga qarshi: 5 daqiqada ko'pi bilan 10 ta
-        aid = self.app.hub.create_admin(user, hash_password(password))
+        aid = self.app.hub.create_admin(user, hash_password(password), phone, chat)
         self.app.hub.update_admin(aid, last_login=True)
         log.info("Yangi admin ro'yxatdan o'tdi: %s (%s)", user, ip)
         token = self.app.new_session(Who(aid, user))
@@ -891,6 +1040,12 @@ class WebServer:
         self._sessions: dict = {}
         self._fails: dict = {}
         self._lock = threading.Lock()
+        self.hub.owner_user = self.admin_user
+        bot = os.environ.get("DEVICEGUARD_BOT_TOKEN") or str(s.get("telegram_bot_token") or "")
+        self.tg = None
+        if bot and bot not in PLACEHOLDERS:
+            from .tgauth import TelegramAuth
+            self.tg = TelegramAuth(bot, self.hub, **({"api": s["telegram_api"]} if s.get("telegram_api") else {}))
 
     @property
     def tls(self) -> bool:
@@ -925,7 +1080,21 @@ class WebServer:
         self.hub.set_admin(user, stored)
         with self._lock:
             self.admin_user, self.admin_password = user, stored
+        self.hub.owner_user = user
         self.end_sessions_of(0)
+
+    def reset_by_telegram(self, aid: int, user: str, password: str) -> Who:
+        """Telegram kodi tasdiqlangandan keyin yangi login va parol."""
+        if aid == 0:
+            if self.hub.find_admin(user) is not None:
+                raise ValueError("Bu login band. Boshqasini tanlang")
+            self.change_admin(user, password)
+            return Who(0, user)
+        if user.lower() == self.admin_user.lower():
+            raise ValueError("Bu login band. Boshqasini tanlang")
+        self.hub.update_admin(aid, user=user, password_hash=hash_password(password))
+        self.end_sessions_of(aid)
+        return Who(aid, user)
 
     def end_session(self, cookie_header: str) -> None:
         m = cookies.SimpleCookie(cookie_header).get("dg_session")
@@ -963,6 +1132,8 @@ class WebServer:
         log.info("DeviceGuard veb-paneli: %s://%s:%d  (admin: %s)", scheme, self.host, self.port, self.admin_user)
         if stop is not None:
             threading.Thread(target=lambda: (stop.wait(), httpd.shutdown()), daemon=True).start()
+        if self.tg is not None:
+            self.tg.start(stop)
         try:
             httpd.serve_forever()
         finally:

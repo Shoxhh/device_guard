@@ -399,3 +399,121 @@ def test_check_code_does_not_consume(env):
     assert _req(cfg, "/api/agent/check", {"code": "ZZZZ-ZZZZ"})[0] == 403
     _, g, _ = _req(cfg, "/api/groups", cookie=owner)
     assert g["groups"][0]["codes"][0]["uses"] == 0
+
+
+# --- Telegram: raqamni tasdiqlash va parolni tiklash (Telegram API soxta) ---
+
+@pytest.fixture
+def tg(env):
+    from deviceguard.tgauth import TelegramAuth
+    cfg, srv, *_ = env
+    bot = TelegramAuth("123:abc", srv.hub)
+    bot.username = "dg_test_bot"
+    bot.sent = []
+    bot.send = lambda chat, text, **kw: bot.sent.append((str(chat), text))
+    srv.tg = bot
+    return bot
+
+
+def _code(bot):
+    import re
+    return re.search(r"kodi: (\d{6})", bot.sent[-1][1]).group(1)
+
+
+def _tg_verify_phone(cfg, bot, chat=111, phone="+998 90 123-45-67", purpose="register", cookie=None):
+    code, res, _ = _req(cfg, "/api/tg/start", {"purpose": purpose}, cookie=cookie)
+    assert code == 200 and res["url"] == f"https://t.me/dg_test_bot?start={res['token']}"
+    token = res["token"]
+    bot.handle({"message": {"chat": {"id": chat, "type": "private"}, "from": {"id": chat}, "text": "/start " + token}})
+    assert _req(cfg, f"/api/tg/status?token={token}")[1]["state"] == "waiting"
+    bot.handle({"message": {"chat": {"id": chat, "type": "private"}, "from": {"id": chat},
+                            "contact": {"phone_number": phone, "user_id": chat}}})
+    st = _req(cfg, f"/api/tg/status?token={token}")[1]
+    assert st["state"] == "code_sent" and st["phone"].startswith("+998")
+    assert _req(cfg, "/api/tg/verify", {"token": token, "code": _code(bot)})[0] == 200
+    return token
+
+
+def test_register_requires_telegram_and_reset_password(env, tg):
+    cfg, srv, *_ = env
+    assert _req(cfg, "/api/public")[1]["telegram"] is True
+    assert _req(cfg, "/api/register", {"user": "ali", "password": "parol5678"})[0] == 403     # tokensiz
+    token = _tg_verify_phone(cfg, tg)
+    code, res, _ = _req(cfg, "/api/register", {"user": "ali", "password": "parol5678", "tg_token": token})
+    assert code == 200
+    assert _req(cfg, "/api/register", {"user": "ali2", "password": "parol5678", "tg_token": token})[0] == 404
+    # o'sha raqam bilan ikkinchi hisob bo'lmaydi
+    _, res, _ = _req(cfg, "/api/tg/start", {"purpose": "register"})
+    tg.handle({"message": {"chat": {"id": 222, "type": "private"}, "from": {"id": 222}, "text": "/start " + res["token"]}})
+    tg.handle({"message": {"chat": {"id": 222, "type": "private"}, "from": {"id": 222},
+                           "contact": {"phone_number": "998901234567", "user_id": 222}}})
+    assert "boshqa hisobga" in tg.sent[-1][1]
+
+    # parolni unutdim: kod raqamga bog'langan chatga boradi, login ham aytiladi
+    n = len(tg.sent)
+    _, res, _ = _req(cfg, "/api/tg/forgot", {"phone": "+998901234567"})
+    assert len(tg.sent) == n + 1 and tg.sent[-1][0] == "111" and "Loginingiz: ali" in tg.sent[-1][1]
+    token = res["token"]
+    assert _req(cfg, "/api/tg/reset", {"token": token, "user": "ali", "password": "yangiParol9"})[0] == 403
+    assert _req(cfg, "/api/tg/verify", {"token": token, "code": "000000"})[0] == 403
+    assert _req(cfg, "/api/tg/verify", {"token": token, "code": _code(tg)})[0] == 200
+    code, res, _ = _req(cfg, "/api/tg/reset", {"token": token, "user": "alijon", "password": "yangiParol9"})
+    assert code == 200 and res["user"] == "alijon"
+    assert _req(cfg, "/api/login", {"user": "alijon", "password": "yangiParol9"})[0] == 200
+    assert _req(cfg, "/api/login", {"user": "ali", "password": "parol5678"})[0] == 401
+    assert _req(cfg, "/api/tg/reset", {"token": token, "user": "x1", "password": "yangiParol9"})[0] == 404  # bir martalik
+
+    # ro'yxatda yo'q raqam: javob bir xil, lekin hech narsa yuborilmaydi
+    n = len(tg.sent)
+    code, res, _ = _req(cfg, "/api/tg/forgot", {"phone": "+998 99 000 00 00"})
+    assert code == 200 and "token" in res and len(tg.sent) == n
+
+
+def test_otp_attempts_and_foreign_contact(env, tg):
+    cfg, *_ = env
+    _, res, _ = _req(cfg, "/api/tg/start", {"purpose": "register"})
+    token = res["token"]
+    tg.handle({"message": {"chat": {"id": 5, "type": "private"}, "from": {"id": 5}, "text": "/start " + token}})
+    # boshqa odamning kontaktini yuborish rad etiladi
+    tg.handle({"message": {"chat": {"id": 5, "type": "private"}, "from": {"id": 5},
+                           "contact": {"phone_number": "+998911111111", "user_id": 999}}})
+    assert "o'zingizning" in tg.sent[-1][1]
+    tg.handle({"message": {"chat": {"id": 5, "type": "private"}, "from": {"id": 5},
+                           "contact": {"phone_number": "+998911111111", "user_id": 5}}})
+    real = _code(tg)
+    wrong = "111111" if real != "111111" else "222222"
+    for left in (4, 3, 2, 1):
+        code, res, _ = _req(cfg, "/api/tg/verify", {"token": token, "code": wrong})
+        assert code == 403 and str(left) in res["error"]
+    assert _req(cfg, "/api/tg/verify", {"token": token, "code": wrong})[0] == 403
+    assert _req(cfg, "/api/tg/verify", {"token": token, "code": real})[0] == 404   # bekor bo'ldi
+    # qayta yuborish 60 soniyadan oldin mumkin emas
+    _, res, _ = _req(cfg, "/api/tg/start", {"purpose": "register"})
+    tg.handle({"message": {"chat": {"id": 6, "type": "private"}, "from": {"id": 6}, "text": "/start " + res["token"]}})
+    tg.handle({"message": {"chat": {"id": 6, "type": "private"}, "from": {"id": 6},
+                           "contact": {"phone_number": "+998922222222", "user_id": 6}}})
+    code, r, _ = _req(cfg, "/api/tg/resend", {"token": res["token"]})
+    assert code == 400 and "soniya" in r["error"]
+
+
+def test_owner_links_telegram_and_resets(env, tg):
+    cfg, srv, *_ = env
+    owner = _login(cfg)
+    assert _req(cfg, "/api/tg/start", {"purpose": "link"})[0] == 401
+    token = _tg_verify_phone(cfg, tg, chat=777, phone="+998933333333", purpose="link", cookie=owner)
+    code, res, _ = _req(cfg, "/api/tg/link", {"token": token}, cookie=owner)
+    assert code == 200 and res["phone"].endswith("333")
+    assert _req(cfg, "/api/me", cookie=owner)[1]["phone"].endswith("333")
+    _, res, _ = _req(cfg, "/api/tg/forgot", {"phone": "998933333333"})
+    assert tg.sent[-1][0] == "777" and "Loginingiz: admin" in tg.sent[-1][1]
+    assert _req(cfg, "/api/tg/verify", {"token": res["token"], "code": _code(tg)})[0] == 200
+    assert _req(cfg, "/api/tg/reset", {"token": res["token"], "user": "boss", "password": "yangiParol1"})[0] == 200
+    assert _req(cfg, "/api/login", {"user": "boss", "password": "yangiParol1"})[0] == 200
+    assert WebServer(cfg).admin_user == "boss"
+
+
+def test_forgot_is_rate_limited(env, tg):
+    cfg, *_ = env
+    for _ in range(10):
+        _req(cfg, "/api/tg/forgot", {"phone": "+998900000001"})
+    assert _req(cfg, "/api/tg/forgot", {"phone": "+998900000001"})[0] == 429

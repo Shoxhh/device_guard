@@ -56,6 +56,8 @@ DEFAULTS = {
         "tls_cert": "",
         "tls_key": "",
         "offline_after": 30,
+        "registration": True,
+        "telegram_bot_token": "",              # yoki DEVICEGUARD_BOT_TOKEN muhit o'zgaruvchisi
     },
 }
 
