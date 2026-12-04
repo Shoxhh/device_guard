@@ -357,6 +357,14 @@ def cmd_server(args, cfg):
         print(hash_password(pw))
         print("Shu qatorni config.yaml dagi server.admin_password ga yozing.", file=sys.stderr)
         return 0
+    if args.reset_admin:
+        from .server import Hub
+        if Hub(cfg["server"]["database"]).reset_admin():
+            print("Panelda o'rnatilgan login/parol o'chirildi: endi config.yaml dagisi ishlaydi. "
+                  "Serverni qayta ishga tushiring.")
+        else:
+            print("Panelda o'rnatilgan login/parol yo'q: config.yaml dagisi ishlatilmoqda.")
+        return 0
     from .server import WebServer
     if args.port:
         cfg["server"]["port"] = args.port
@@ -435,6 +443,8 @@ def build_parser() -> argparse.ArgumentParser:
     sv.add_argument("--port", type=int, help="config'dagi server.port o'rniga")
     sv.add_argument("--new-key", action="store_true", help="tasodifiy agent_key yaratish")
     sv.add_argument("--hash-password", action="store_true", help="admin paroli xeshini olish")
+    sv.add_argument("--reset-admin", action="store_true",
+                    help="panelda almashtirilgan login/parolni o'chirib, config.yaml dagisiga qaytish")
     sv.set_defaults(func=cmd_server)
     wb = sub.add_parser("web", help="veb-panel agenti")
     wbs = wb.add_subparsers(dest="web_cmd", required=True)

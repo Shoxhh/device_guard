@@ -10,6 +10,7 @@ API:
   GET  /api/computer?id=..  bitta kompyuter: qurilmalari va hodisalari
   POST /api/decide          {agent, token, kind: a|w|d}
   POST /api/forget          {agent}  kompyuterni ro'yxatdan o'chirish
+  POST /api/account         {current, user, password}  admin login/parolini almashtirish
 """
 from __future__ import annotations
 
@@ -58,11 +59,13 @@ CREATE TABLE IF NOT EXISTS commands (
     id INTEGER PRIMARY KEY, agent_id TEXT NOT NULL, kind TEXT NOT NULL, token TEXT,
     created TEXT NOT NULL, created_by TEXT, done_at TEXT, result TEXT
 );
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 DECIDED = {"ADMIN_APPROVED": "APPROVED", "ADMIN_DENIED": "DENIED"}
 MAX_BODY = 4 * 1024 * 1024
 SESSION_HOURS = 12
 PLACEHOLDERS = ("", "AGENT_KALITI_SHU_YERGA", "ADMIN_PAROLI_SHU_YERGA")
+MIN_PASSWORD = 8
 
 
 def utcnow() -> str:
@@ -187,6 +190,27 @@ class Hub:
         log.info("Admin %s: %s -> %s/%s", admin, kind, aid, token)
         return "sent"
 
+    # --- panelda almashtirilgan admin login/paroli (config.yaml dagidan ustun) ---
+    def get_admin(self) -> tuple[str, str] | None:
+        with self.lock:
+            rows = dict(self.db.execute(
+                "SELECT key, value FROM settings WHERE key IN ('admin_user','admin_password')").fetchall())
+        if rows.get("admin_user") and rows.get("admin_password"):
+            return rows["admin_user"], rows["admin_password"]
+        return None
+
+    def set_admin(self, user: str, password_hash: str) -> None:
+        with self.lock, self.db:
+            self.db.executemany("INSERT INTO settings (key, value) VALUES (?,?) "
+                                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                                [("admin_user", user), ("admin_password", password_hash),
+                                 ("admin_changed_at", utcnow())])
+
+    def reset_admin(self) -> bool:
+        with self.lock, self.db:
+            return self.db.execute("DELETE FROM settings WHERE key IN "
+                                   "('admin_user','admin_password','admin_changed_at')").rowcount > 0
+
     def forget(self, aid: str) -> bool:
         with self.lock, self.db:
             n = self.db.execute("DELETE FROM agents WHERE id=?", (aid,)).rowcount
@@ -217,6 +241,17 @@ class Hub:
             events = [dict(r) for r in self.db.execute(
                 "SELECT e.*, a.host FROM events e JOIN agents a ON a.id=e.agent_id "
                 "ORDER BY e.id DESC LIMIT ?", (events_limit,))]
+            hourly_rows = self.db.execute(
+                "SELECT substr(received,1,13) AS h, COUNT(*) AS n, "
+                "SUM(severity IN ('HIGH','CRITICAL') AND event!='DEVICE_DISCONNECTED') AS bad "
+                "FROM events WHERE received>=? GROUP BY h", (day,)).fetchall()
+        by_hour = {r["h"]: (r["n"], r["bad"] or 0) for r in hourly_rows}
+        top = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        hourly = []
+        for i in range(23, -1, -1):
+            t = top - timedelta(hours=i)
+            n, bad = by_hour.get(t.isoformat()[:13], (0, 0))
+            hourly.append({"hour": t.isoformat(timespec="seconds"), "events": n, "unknown": bad})
         for a in agents:
             a["online"] = self._online(a["last_seen"])
         return {
@@ -226,7 +261,7 @@ class Hub:
                 "pending": len(pending), "unknown_24h": sum(a["unknown_24h"] for a in agents),
                 "events_24h": sum(a["events_24h"] for a in agents),
             },
-            "agents": agents, "pending": pending, "events": events,
+            "agents": agents, "pending": pending, "events": events, "hourly": hourly,
         }
 
     def computer(self, aid: str) -> dict | None:
@@ -355,6 +390,8 @@ class _Handler(BaseHTTPRequestHandler):
                 state = self.app.hub.decide(str(body.get("agent")), str(body.get("token")),
                                             str(body.get("kind")), admin)
                 return self._json(200, {"ok": True, "state": state})
+            if path == "/api/account":
+                return self._account(admin, body)
             if path == "/api/forget":
                 ok = self.app.hub.forget(str(body.get("agent")))
                 log.info("Admin %s kompyuterni ro'yxatdan o'chirdi: %s", admin, body.get("agent"))
@@ -395,6 +432,39 @@ class _Handler(BaseHTTPRequestHandler):
         return self._json(200, {"ok": True}, {"Set-Cookie": self.app.cookie(token, SESSION_HOURS * 3600)})
 
 
+    def _account(self, admin: str, body: dict):
+        ip = self._ip()
+        if not self.app.login_allowed(ip):
+            return self._json(429, {"error": "Juda ko'p urinish. 5 daqiqadan keyin qayta urinib ko'ring."})
+        current = str(body.get("current") or "")
+        if not check_password(current, self.app.admin_password):
+            self.app.login_failed(ip)
+            log.warning("Admin %s: login/parolni almashtirishda joriy parol noto'g'ri (%s)", admin, ip)
+            time.sleep(1)
+            return self._json(403, {"error": "Joriy parol noto'g'ri"})
+        new_user = str(body.get("user") or "").strip() or self.app.admin_user
+        new_password = str(body.get("password") or "")
+        self.app.change_admin(new_user, new_password or None)   # ValueError -> 400
+        token = self.app.new_session(new_user)                  # boshqa barcha sessiyalar yopildi
+        log.info("Admin login/paroli almashtirildi: %s -> %s (%s)", admin, new_user, ip)
+        return self._json(200, {"ok": True, "user": new_user},
+                          {"Set-Cookie": self.app.cookie(token, SESSION_HOURS * 3600)})
+
+
+def validate_admin_user(user: str) -> str:
+    if not (1 <= len(user) <= 64) or any(c.isspace() or not c.isprintable() for c in user):
+        raise ValueError("Login 1-64 belgi bo'lsin, bo'sh joysiz")
+    return user
+
+
+def validate_password(password: str) -> str:
+    if len(password) < MIN_PASSWORD:
+        raise ValueError(f"Yangi parol kamida {MIN_PASSWORD} belgi bo'lsin")
+    if len(password) > 256:
+        raise ValueError("Parol juda uzun")
+    return password
+
+
 class WebServer:
     def __init__(self, cfg: dict):
         s = cfg["server"]
@@ -410,6 +480,11 @@ class WebServer:
         self.host, self.port = s.get("host", "0.0.0.0"), int(s.get("port", 8800))
         self.cert, self.key = s.get("tls_cert"), s.get("tls_key")
         self.hub = Hub(s["database"], float(s.get("offline_after", 30)))
+        stored = self.hub.get_admin()
+        if stored:   # panelda almashtirilgan: config.yaml va muhit o'zgaruvchisidan ustun
+            self.admin_user, self.admin_password = stored
+            log.info("Admin login/paroli bazadan olindi (panelda almashtirilgan). "
+                     "config.yaml dagisiga qaytish: deviceguard server --reset-admin")
         self._sessions: dict = {}
         self._fails: dict = {}
         self._lock = threading.Lock()
@@ -432,6 +507,17 @@ class WebServer:
                 return item[0]
             self._sessions.pop(token, None)
         return None
+
+    def change_admin(self, user: str, password: str | None) -> None:
+        """Yangi login va/yoki parolni bazaga yozadi va barcha sessiyalarni yopadi."""
+        validate_admin_user(user)
+        stored = hash_password(validate_password(password)) if password is not None else self.admin_password
+        if not stored.startswith("pbkdf2_sha256$"):
+            raise ValueError("Yangi parol kiriting (hozirgisi xeshlanmagan)")
+        self.hub.set_admin(user, stored)
+        with self._lock:
+            self.admin_user, self.admin_password = user, stored
+            self._sessions.clear()
 
     def end_session(self, cookie_header: str) -> None:
         m = cookies.SimpleCookie(cookie_header).get("dg_session")
