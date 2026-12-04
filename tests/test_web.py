@@ -518,3 +518,34 @@ def test_forgot_is_rate_limited(env, tg):
     for _ in range(10):
         _req(cfg, "/api/tg/forgot", {"phone": "+998900000001"})
     assert _req(cfg, "/api/tg/forgot", {"phone": "+998900000001"})[0] == 429
+
+
+def _raw(cfg, path):
+    """Yo'naltirishga ergashmaydigan GET: (status, headers, body)."""
+    import http.client
+    c = http.client.HTTPConnection("127.0.0.1", cfg["server"]["port"], timeout=5)
+    c.request("GET", path)
+    r = c.getresponse()
+    return r.status, dict(r.getheaders()), r.read()
+
+
+def test_download_setup_with_code_in_file_name(env, tmp_path):
+    cfg, srv, *_ = env
+    owner = _login(cfg)
+    # papkada fayl yo'q: GitHub relizlariga yo'naltiriladi
+    status, headers, _ = _raw(cfg, "/download/windows")
+    assert status == 302 and headers["Location"] == srv.download_url
+    assert _req(cfg, "/api/public")[1]["download"] == "external"
+    srv.downloads.mkdir(parents=True, exist_ok=True)
+    (srv.downloads / "DeviceGuard-Setup-0.4.0.exe").write_bytes(b"MZ" + b"x" * 1000)
+    assert _req(cfg, "/api/public")[1]["download"] == "local"
+    _, g, _ = _req(cfg, "/api/groups", cookie=owner)
+    gid = g["groups"][0]["id"]
+    _, res, _ = _req(cfg, "/api/codes", {"group": gid, "minutes": 15}, cookie=owner)
+    status, headers, body = _raw(cfg, "/download/windows?code=" + res["code"].lower())
+    assert status == 200 and body.startswith(b"MZ") and len(body) == 1002
+    assert f'DeviceGuard-Setup-0.4.0_{res["code"]}.exe' in headers["Content-Disposition"]
+    status, headers, _ = _raw(cfg, "/download/windows")         # kodsiz ham beriladi
+    assert status == 200 and 'filename="DeviceGuard-Setup-0.4.0.exe"' in headers["Content-Disposition"]
+    status, _, body = _raw(cfg, "/download/windows?code=ZZZZ-ZZZZ")
+    assert status == 403 and "noto'g'ri".encode() in body

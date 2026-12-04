@@ -196,7 +196,9 @@ td.wrap{white-space:normal;min-width:200px}
 .grp header .gname{font-size:15.5px;font-weight:650;margin:0}
 .grp .meta{color:var(--muted);font-size:12.5px}
 .codebox{display:flex;align-items:center;gap:12px;background:var(--accent-soft);border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);border-radius:12px;padding:12px 14px;margin-top:10px}
-.codebox .code{font:700 24px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;color:var(--accent)}
+.codebox .code{font:700 24px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;color:var(--accent);white-space:nowrap}
+.codebox{flex-wrap:wrap}
+a.btn{text-decoration:none;color:inherit}
 .codebox .left{flex:1;min-width:0}
 .codebox small{display:block;color:var(--muted);margin-top:3px}
 .inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -394,11 +396,13 @@ td.wrap{white-space:normal;min-width:200px}
       <div data-view="groups" hidden>
         <div class="card" style="margin-bottom:16px"><header><h2>Yangi kompyuterni qanday ulash mumkin</h2></header>
           <div class="pad"><ol class="steps">
-            <li>Quyida kerakli guruhda <b>"Ulanish kodi olish"</b> tugmasini bosing.</li>
-            <li>Kompyuterga DeviceGuard o'rnatuvchisini yuklab, Next-Next bilan o'rnating.</li>
-            <li>O'rnatuvchi so'raganda shu kodni kiriting. Kompyuter shu guruhga avtomatik qo'shiladi.</li>
+            <li>Quyida kerakli guruhda <b>"Ulanish kodi olish"</b> tugmasini bosing. Yuklab olish havolasi avtomatik nusxalanadi.</li>
+            <li>Havolani xodimga yuboring yoki kompyuterda o'zingiz oching. Yuklangan o'rnatuvchida kod allaqachon yozilgan bo'ladi.</li>
+            <li>O'rnatuvchini Next-Next bilan o'rnating. Kompyuter shu guruhga avtomatik qo'shiladi.</li>
             <li>Bitta kod muddati tugaguncha istalgancha kompyuterga ishlaydi. Kalitni qo'lda ko'chirish kerak emas.</li>
-          </ol></div></div>
+          </ol>
+          <div class="inline" style="margin-top:12px"><a class="btn" href="/download/windows" download>Windows uchun o'rnatuvchi (kodsiz)</a>
+            <span class="muted" style="font-size:13px">Kodsiz faylda kod o'rnatish paytida qo'lda kiritiladi.</span></div></div></div>
         <div class="card" style="margin-bottom:16px"><header><h2>Yangi guruh</h2></header>
           <form class="pad inline" id="grpForm"><input id="grpName" placeholder="Masalan: Buxgalteriya" maxlength="60" required style="flex:1;min-width:200px">
             <button class="btn primary" type="submit">Qo'shish</button></form></div>
@@ -877,6 +881,7 @@ const MINUTES = [[15,"15 daqiqa"],[60,"1 soat"],[240,"4 soat"],[1440,"1 kun"]];
 function left(ts){ const s = Math.max(0, (new Date(ts) - Date.now())/1000);
   if (s < 60) return Math.floor(s)+" soniya"; if (s < 3600) return Math.floor(s/60)+" daqiqa";
   return Math.floor(s/3600)+" soat "+Math.floor(s%3600/60)+" daqiqa"; }
+function dlink(code){ return location.origin + "/download/windows?code=" + encodeURIComponent(code); }
 async function copy(text){ try { await navigator.clipboard.writeText(text); toast("Nusxalandi: "+text); }
   catch(e){ toast(text); } }
 function renderGroups(){
@@ -889,7 +894,8 @@ function renderGroups(){
     const codes = g.codes.map(c => h("div",{class:"codebox"},
       h("div",{class:"left"}, h("div",{class:"code"},c.code),
         h("small",{},"Yana "+left(c.expires)+" amal qiladi · "+c.uses+" ta kompyuter ulandi")),
-      h("button",{class:"btn icon",title:"Nusxalash","aria-label":"Nusxalash",onclick:()=>copy(c.code)},svg("i-copy")),
+      h("button",{class:"btn icon",title:"Kodni nusxalash","aria-label":"Kodni nusxalash",onclick:()=>copy(c.code)},svg("i-copy")),
+      h("button",{class:"btn",title:"Kod yozilgan o'rnatuvchini yuklab olish havolasi",onclick:()=>copy(dlink(c.code))},"Yuklab olish havolasi"),
       h("button",{class:"btn bad",onclick:()=>revoke(c.code)},"Bekor qilish")));
     return h("div",{class:"card grp"},
       h("header",{}, h("div",{}, h("div",{class:"gname"},g.name),
@@ -907,7 +913,7 @@ function renderGroups(){
 async function newCode(g, minutes, btn){
   btn.disabled = true;
   try { const r = await api("/api/codes",{group:g.id, minutes:Number(minutes)});
-    await refresh(); copy(r.code); }
+    await refresh(); copy(dlink(r.code)); }
   catch(e){ toast("Xato: "+e.message); }
   finally { btn.disabled = false; }
 }

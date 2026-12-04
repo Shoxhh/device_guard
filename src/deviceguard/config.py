@@ -58,6 +58,8 @@ DEFAULTS = {
         "offline_after": 30,
         "registration": True,
         "telegram_bot_token": "",              # yoki DEVICEGUARD_BOT_TOKEN muhit o'zgaruvchisi
+        "downloads": "",                       # Setup.exe turgan papka (bo'sh: bazaning yonidagi downloads/)
+        "download_url": "https://github.com/Shoxhh/device_guard/releases/latest",  # papkada fayl bo'lmasa
     },
 }
 

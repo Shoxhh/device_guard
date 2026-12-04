@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](h
 ## [Unreleased]
 
 ### Qo'shildi
+- **Paneldan yuklab olish havolasi**: "Ulanish kodi olish" kod yozilgan havolani nusxalaydi
+  (`/download/windows?code=...`). Yuklangan fayl nomida kod bor (`DeviceGuard-Setup-0.4.0_XXXX-XXXX.exe`),
+  o'rnatuvchi uni o'zi to'ldiradi. Fayl `server.downloads` papkasidan beriladi, bo'lmasa `server.download_url` ga yo'naltiriladi
 - **Bitta Next-Next o'rnatuvchi** `DeviceGuard-Setup-<versiya>.exe` (Inno Setup): ichida sir yo'q,
   ochiq GitHub Releases'ga qo'yiladi. O'rnatishda paneldagi **ulanish kodi** so'raladi va oldindan
   tekshiriladi; jim o'rnatish: `/VERYSILENT /CODE=XXXX-XXXX`. "Ilovalar" ro'yxatidan o'chiriladi

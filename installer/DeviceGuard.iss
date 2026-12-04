@@ -6,6 +6,7 @@
 ;   ISCC.exe /DAppVersion=0.4.0 /DBuildDir=..\dist\deviceguard installer\DeviceGuard.iss
 ; Jim o'rnatish (masalan GPO orqali):
 ;   DeviceGuard-Setup.exe /VERYSILENT /CODE=K7P4-2XQM [/SERVER=https://...] [/MODE=alert]
+;   Paneldan kod bilan yuklangan fayl (DeviceGuard-Setup-0.4.0_K7P4-2XQM.exe) kodni nomidan o'zi oladi.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -96,6 +97,31 @@ begin
   end;
 end;
 
+{ Paneldagi havoladan yuklangan fayl nomi: DeviceGuard-Setup-0.4.0_K7P4-2XQM.exe
+  ("... (1).exe" kabi brauzer qo'shimchalari ham bo'lishi mumkin) }
+function CodeFromFileName: String;
+var
+  S, Part: String;
+  I: Integer;
+  C: Char;
+begin
+  Result := '';
+  S := ExtractFileName(ExpandConstant('{srcexe}'));
+  I := Pos('_', S);
+  if I = 0 then exit;
+  S := Copy(S, I + 1, Length(S));
+  Part := '';
+  for I := 1 to Length(S) do begin
+    C := S[I];
+    if ((C >= 'A') and (C <= 'Z')) or ((C >= 'a') and (C <= 'z')) or ((C >= '0') and (C <= '9')) or (C = '-') then
+      Part := Part + C
+    else
+      break;
+  end;
+  Part := CleanCode(Part);
+  if Length(Part) = 8 then Result := Part;
+end;
+
 function ServerUrl: String;
 begin
   Result := Trim(CodePage.Values[1]);
@@ -157,6 +183,7 @@ begin
   Param := ExpandConstant('{param:SERVER|}');
   if Param <> '' then CodePage.Values[1] := Param;
   CodePage.Values[0] := ExpandConstant('{param:CODE|}');
+  if CodePage.Values[0] = '' then CodePage.Values[0] := CodeFromFileName;
   if AlreadyEnrolled then
     CodePage.SubCaptionLabel.Caption := CodePage.SubCaptionLabel.Caption + #13#10#13#10 +
       'Bu kompyuter avval ulangan. Yangilash uchun kodni bo''sh qoldirishingiz mumkin.';
@@ -213,7 +240,10 @@ var
 begin
   if CurStep <> ssPostInstall then exit;
   Code := CheckedCode;
-  if WizardSilent then Code := CleanCode(ExpandConstant('{param:CODE|}'));
+  if WizardSilent then begin
+    Code := CleanCode(ExpandConstant('{param:CODE|}'));
+    if Code = '' then Code := CodeFromFileName;
+  end;
   Mode := ExpandConstant('{param:MODE|block}');
   Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\setup\install.ps1') + '"' +
             ' -InPlace -NonInteractive -Mode ' + Mode + ' -ServerUrl "' + ServerUrl + '"';

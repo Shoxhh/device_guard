@@ -6,6 +6,7 @@ Faqat standart kutubxona (http.server + sqlite3), qo'shimcha o'rnatish talab qil
 API:
   POST /api/agent/enroll    agent: {code, agent} -> shu kompyuterning alohida kaliti (ulanish kodi bilan)
   POST /api/agent/check     o'rnatuvchi: {code} -> kod to'g'rimi, qaysi guruh (kod sarflanmaydi)
+  GET  /download/windows?code=..  Setup.exe (fayl nomiga ulanish kodi qo'shiladi, o'rnatuvchi uni o'zi o'qiydi)
   POST /api/agent/sync      agent (Bearer kompyuter kaliti yoki eski umumiy agent_key): holat + hodisalar
   GET  /api/public          login sahifasi uchun: ro'yxatdan o'tish yoqilganmi
   POST /api/register        {user, password}  yangi admin (o'z guruhlari va kompyuterlarini ko'radi)
@@ -116,6 +117,8 @@ def normalize_code(code: str) -> str:
 
 def pretty_code(code: str) -> str:
     return code[:4] + "-" + code[4:]
+DOWNLOAD_URL = "https://github.com/Shoxhh/device_guard/releases/latest"
+SETUP_GLOB = "DeviceGuard-Setup-*.exe"
 DECIDED = {"ADMIN_APPROVED": "APPROVED", "ADMIN_DENIED": "DENIED"}
 MAX_BODY = 4 * 1024 * 1024
 SESSION_HOURS = 12
@@ -673,7 +676,10 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True})
         if url.path == "/api/public":
             return self._json(200, {"registration": self.app.registration, "version": __version__,
-                                    "telegram": self.app.tg is not None})
+                                    "telegram": self.app.tg is not None,
+                                    "download": "local" if self.app.setup_file() else "external"})
+        if url.path == "/download/windows":
+            return self._download(url)
         if url.path == "/api/tg/status":
             if self.app.tg is None:
                 return self._json(404, {"error": "Telegram bot sozlanmagan"})
@@ -812,6 +818,43 @@ class _Handler(BaseHTTPRequestHandler):
             time.sleep(1)
             return self._json(403, {"error": str(exc)})
         return self._json(200, res)
+
+    def _download(self, url):
+        """Setup.exe ni beradi. Kod berilsa, u tekshiriladi va fayl nomiga qo'shiladi:
+        DeviceGuard-Setup-0.4.0_K7P4-2XQM.exe -> o'rnatuvchi kod maydonini o'zi to'ldiradi.
+        Faylda sir yo'q; kompyuterni faqat amaldagi kod ulaydi."""
+        ip = self._ip()
+        code = normalize_code((parse_qs(url.query).get("code") or [""])[0])[:16]
+        if code:
+            if self._limited("enroll:" + ip):
+                return
+            try:
+                self.app.hub.check_code(code)
+            except PermissionError:
+                self.app.login_failed("enroll:" + ip)
+                time.sleep(1)
+                page = ("<!doctype html><meta charset=utf-8><title>DeviceGuard</title>"
+                        "<p style='font:16px sans-serif;margin:40px'>Ulanish kodi noto'g'ri yoki muddati tugagan. "
+                        "Admindan yangi havola so'rang.</p>")
+                return self._send(403, page.encode(), "text/html; charset=utf-8")
+        f = self.app.setup_file()
+        if f is None:
+            return self._send(302, b"", "text/plain", {"Location": self.app.download_url})
+        name = f.stem + (f"_{pretty_code(code)}" if code else "") + ".exe"
+        size = f.stat().st_size
+        self.send_response(200)
+        self.send_header("Content-Type", "application/vnd.microsoft.portable-executable")
+        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        with f.open("rb") as fh:
+            while chunk := fh.read(256 * 1024):
+                self.wfile.write(chunk)
+        log.info("Setup.exe yuklab olindi (%s)%s", ip, " kod bilan" if code else "")
 
     def _tg(self):
         if self.app.tg is None:
@@ -1043,6 +1086,8 @@ class WebServer:
         self._fails: dict = {}
         self._lock = threading.Lock()
         self.hub.owner_user = self.admin_user
+        self.downloads = Path(s.get("downloads") or Path(s["database"]).parent / "downloads")
+        self.download_url = str(s.get("download_url") or DOWNLOAD_URL)
         bot = os.environ.get("DEVICEGUARD_BOT_TOKEN") or str(s.get("telegram_bot_token") or "")
         self.tg = None
         if bot and bot not in PLACEHOLDERS:
@@ -1107,6 +1152,14 @@ class WebServer:
     def cookie(self, token: str, max_age: int) -> str:
         return (f"dg_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}"
                 + ("; Secure" if self.tls else ""))
+
+    def setup_file(self) -> Path | None:
+        """Papkadagi eng yangi Setup.exe (yo'q bo'lsa None: havola download_url ga yo'naltiriladi)."""
+        try:
+            files = [f for f in self.downloads.glob(SETUP_GLOB) if f.is_file()]
+        except OSError:
+            return None
+        return max(files, key=lambda f: f.stat().st_mtime) if files else None
 
     def login_allowed(self, ip: str) -> bool:
         with self._lock:

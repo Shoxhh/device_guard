@@ -164,3 +164,14 @@ ishga tushiradi (getUpdates, webhook va qo'shimcha port kerak emas):
 - **Profil -> Telegram**: bosh admin va eski hisoblar raqamini shu yerda ulaydi.
 - Cheklovlar: kod 5 daqiqa, 5 ta xato urinishda bekor, qayta yuborish 60 soniyadan keyin (ko'pi bilan 3),
   bitta raqamga soatiga 5 ta tiklash kodi, IP bo'yicha 5 daqiqada 10 ta so'rov.
+
+## Agentni paneldan yuklab olish
+
+"Guruhlar va ulanish" sahifasida **Ulanish kodi olish** bosilganda kod yozilgan havola nusxalanadi:
+`https://<panel>/download/windows?code=XXXX-XXXX`. Havoladan yuklangan fayl `DeviceGuard-Setup-<versiya>_XXXX-XXXX.exe`
+deb nomlanadi va o'rnatuvchi kodni fayl nomidan o'zi oladi (jim rejimda ham).
+
+Server faylni `server.downloads` papkasidan beradi (bo'sh bo'lsa: baza yonidagi `downloads/`, Docker'da `/data/downloads`).
+Papkaga GitHub Releases'dagi `DeviceGuard-Setup-<versiya>.exe` ni qo'ying; bir nechta bo'lsa eng yangisi beriladi.
+Papkada fayl bo'lmasa havola `server.download_url` (standart: GitHub Releases) ga yo'naltiriladi.
+Noto'g'ri yoki muddati tugagan kod bilan so'rov 403 qaytaradi va ulanish kodi kabi urinishlar soni cheklanadi.
