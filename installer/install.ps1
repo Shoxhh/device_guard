@@ -137,7 +137,8 @@ $ErrorActionPreference = "Continue"
 
 if (-not $NoLearn) {
     Step "Hozir ulangan qurilmalarni whitelistga qo'shish (ishonchli deb)"
-    & $Exe -c $Cfg whitelist learn
+    # pywin32 chiqishda zararsiz "releasing IUnknown" xabarlarini chiqaradi: ularni yashiramiz
+    & $Exe -c $Cfg whitelist learn 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch 'releasing IUnknown' }
 }
 
 Step "Avtomatik ishga tushish (SYSTEM nomidan, Windows yonganda)"
