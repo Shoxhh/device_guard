@@ -1,4 +1,5 @@
 # DeviceGuard o'rnatuvchisi. install.bat orqali (Administrator) ishga tushiring yoki:
+#   install.bat yonida kalit.txt bo'lsa (ichida agent kaliti), hech narsa so'ramaydi
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -ServerUrl http://192.168.1.10:8800 -AgentKey KALIT
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -BotToken 123:ABC -ChatId 123456789
 #
@@ -16,11 +17,13 @@ param(
     [string]$AgentKey,
     [string]$BotToken,
     [string]$ChatId,
-    [ValidateSet("log_only", "alert", "block")][string]$Mode = "alert",
+    [ValidateSet("log_only", "alert", "block")][string]$Mode = "block",
     [string]$ConfigFile,
     [switch]$NoLearn
 )
 $ErrorActionPreference = "Stop"
+# Markaziy veb-panel (Lightsail). Boshqa server uchun: -ServerUrl https://...
+$DefaultServerUrl = "https://16-178-64-113.sslip.io"
 
 function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 
@@ -47,8 +50,13 @@ Get-Process deviceguard -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
 
 Step "Fayllarni nusxalash: $Install"
-robocopy $Src $Install /MIR /NFL /NDL /NJH /NJS | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "robocopy xatosi: $LASTEXITCODE" }
+# eski jarayon fayllarni bir necha soniya band qilib turishi mumkin: bir necha marta urinamiz
+for ($i = 1; $i -le 10; $i++) {
+    robocopy $Src $Install /MIR /NFL /NDL /NJH /NJS /R:2 /W:1 | Out-Null
+    if ($LASTEXITCODE -lt 8) { break }
+    if ($i -eq 10) { throw "robocopy xatosi: $LASTEXITCODE" }
+    Start-Sleep -Seconds 3
+}
 $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
 if (($machinePath -split ";") -notcontains $Install) {
     [Environment]::SetEnvironmentVariable("Path", "$machinePath;$Install", "Machine")
@@ -70,17 +78,24 @@ if (Get-ChildItem $Data -Force) {
 Step "Konfiguratsiya: $Cfg"
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $besideCfg = Join-Path $Here "config.yaml"
+# Kalit: -AgentKey yoki o'rnatuvchi yonidagi kalit.txt (ochiq zip'ga kalit qo'yilmaydi)
+$keyFile = Join-Path $Here "kalit.txt"
+if (-not $AgentKey -and (Test-Path $keyFile)) {
+    $AgentKey = ([IO.File]::ReadAllText($keyFile)).Trim()
+    Write-Host "  agent kaliti kalit.txt dan olindi"
+}
 if ($ConfigFile) {
     Copy-Item $ConfigFile $Cfg -Force
     Write-Host "  $ConfigFile dan olindi"
 } elseif (Test-Path $besideCfg) {
     Copy-Item $besideCfg $Cfg -Force
     Write-Host "  o'rnatuvchi yonidagi config.yaml dan olindi"
-} elseif ((Test-Path $Cfg) -and -not $BotToken -and -not $ServerUrl) {
+} elseif ((Test-Path $Cfg) -and -not $BotToken -and -not $ServerUrl -and -not $AgentKey) {
     Write-Host "  mavjud config saqlandi"
 } else {
     if (-not $ServerUrl -and -not $BotToken) {
-        $ServerUrl = Read-Host "Veb-panel manzili (masalan http://192.168.1.10:8800), bo'sh qoldirsangiz Telegram"
+        $ServerUrl = $DefaultServerUrl
+        Write-Host "  veb-panel: $ServerUrl"
     }
     if ($ServerUrl -and -not $AgentKey) { $AgentKey = Read-Host "Agent kaliti (serverdagi server.agent_key)" }
     if (-not $ServerUrl -and -not $BotToken) {
@@ -109,12 +124,26 @@ if ($ConfigFile) {
     }
 }
 
+# Kalit berilgan bo'lsa (kalit.txt yoki -AgentKey), qaysi config bo'lmasin veb-panelni yoqib,
+# kalit, manzil va rejimni yozib qo'yamiz: eski yoki namunadagi qiymatlar qolib ketmasin.
+if ($AgentKey -and -not $BotToken) {
+    if (-not $ServerUrl) { $ServerUrl = $DefaultServerUrl }
+    $t = [IO.File]::ReadAllText($Cfg)
+    $t = [regex]::Replace($t, '(?m)^(\s*agent_key:\s*)"[^"]*"', '${1}"' + $AgentKey + '"')
+    $t = [regex]::Replace($t, '(?m)^(\s*url:\s*)"[^"]*"', '${1}"' + $ServerUrl.TrimEnd("/") + '"')
+    $t = [regex]::Replace($t, '(?m)^(\s*enabled:\s*)false(\s*# veb-panel)', '${1}true$2')
+    $t = [regex]::Replace($t, '(?m)^(\s*mode:\s*)(log_only|alert|block)\b', '${1}' + $Mode)
+    [IO.File]::WriteAllText($Cfg, $t, $utf8)
+    Write-Host "  veb-panel: $ServerUrl, rejim: $Mode"
+}
+
 # Bundan keyin deviceguard.exe stderr'ga log yozadi; PowerShell 5.1 buni xato deb to'xtamasin
 $ErrorActionPreference = "Continue"
 
 if (-not $NoLearn) {
     Step "Hozir ulangan qurilmalarni whitelistga qo'shish (ishonchli deb)"
-    & $Exe -c $Cfg whitelist learn
+    # pywin32 chiqishda zararsiz "releasing IUnknown" xabarlarini chiqaradi: ularni yashiramiz
+    & $Exe -c $Cfg whitelist learn 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch 'releasing IUnknown' }
 }
 
 Step "Avtomatik ishga tushish (SYSTEM nomidan, Windows yonganda)"

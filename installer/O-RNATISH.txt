@@ -6,12 +6,13 @@ Talablar: Windows 10/11 yoki Server 2016+, Administrator huquqi. Python kerak em
 1. Arxivni istalgan papkaga oching (masalan Desktop\DeviceGuard).
 2. Ishonchli qurilmalaringizni (sichqoncha, klaviatura, o'z fleshkangiz) ulang.
 3. install.bat ustida ikki marta bosing va "Ha" (UAC) ni tanlang.
-4. Telegram bot tokeni va chat_id so'raladi.
-   - Token: Telegramda @BotFather -> /newbot
-   - chat_id: bilmasangiz bo'sh qoldiring, botga /start yozing - o'rnatuvchi o'zi topadi.
-   Bir nechta kompyuterga o'rnatishda: tayyor config.yaml ni install.bat yoniga qo'ying,
-   shunda hech narsa so'ralmaydi.
-5. Oxirida Telegramga "DeviceGuard test xabari" keladi.
+4. Kompyuter avtomatik veb-panelga (https://16-178-64-113.sslip.io) ulanadi.
+   Agent kaliti install.bat yonidagi kalit.txt dan olinadi; fayl bo'lmasa so'raladi.
+   kalit.txt ni faqat o'zingiz tarqatadigan nusxaga qo'ying, ochiq joyga yuklamang.
+   Telegram bilan ishlatish: install.ps1 -BotToken TOKEN -ChatId ID
+5. Rejim: block. Begona qurilma panelda ruxsat berilmaguncha o'chiq turadi
+   (faqat ogohlantirish uchun: install.ps1 -Mode alert).
+6. Oxirida veb-panelga ulanish tekshiriladi; kompyuter panelda paydo bo'ladi.
 
 Tayyor. DeviceGuard Windows yonganda avtomatik ishga tushadi (SYSTEM nomidan),
 to'xtatilsa o'zi qayta ishga tushadi.
