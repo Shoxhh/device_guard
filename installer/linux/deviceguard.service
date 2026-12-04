@@ -1,0 +1,16 @@
+[Unit]
+Description=DeviceGuard: USB qurilmalar nazorati
+Documentation=https://github.com/Shoxhh/device_guard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=DEVICEGUARD_DATA_DIR=/var/lib/deviceguard
+ExecStart=/opt/deviceguard/venv/bin/deviceguard -c /etc/deviceguard/config.yaml run
+Restart=always
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

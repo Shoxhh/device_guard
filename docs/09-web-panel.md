@@ -175,3 +175,16 @@ Server faylni `server.downloads` papkasidan beradi (bo'sh bo'lsa: baza yonidagi 
 Papkaga GitHub Releases'dagi `DeviceGuard-Setup-<versiya>.exe` ni qo'ying; bir nechta bo'lsa eng yangisi beriladi.
 Papkada fayl bo'lmasa havola `server.download_url` (standart: GitHub Releases) ga yo'naltiriladi.
 Noto'g'ri yoki muddati tugagan kod bilan so'rov 403 qaytaradi va ulanish kodi kabi urinishlar soni cheklanadi.
+
+### Linux
+
+Kod yonidagi **Linux buyrug'i** tugmasi tayyor buyruqni nusxalaydi:
+
+```
+curl -fsSL https://<panel>/download/linux -o deviceguard.tar.gz && tar xzf deviceguard.tar.gz && sudo ./deviceguard/install.sh --code XXXX-XXXX --server https://<panel>
+```
+
+Server `deviceguard-<versiya>-linux.tar.gz` ni o'sha `downloads` papkasidan beradi (GitHub Releases'da ham bor).
+`install.sh`: `/opt/deviceguard` (venv), `/etc/deviceguard/config.yaml` va `/var/lib/deviceguard` (faqat root, kalit 0600),
+`deviceguard.service` (systemd). Boshlang'ich rejim `alert`: bloklash sinovdan keyin `--mode block` bilan yoqiladi.
+O'chirish: arxivdagi `sudo ./deviceguard/uninstall.sh` (`--purge` config va kalitni ham o'chiradi).

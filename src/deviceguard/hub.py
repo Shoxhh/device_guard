@@ -8,6 +8,7 @@ Server faqat agent so'rovlariga javob beradi, kompyuterga o'zi ulanmaydi (NAT/fi
 from __future__ import annotations
 
 import json
+import os
 import logging
 import platform
 import threading
@@ -95,7 +96,12 @@ def enroll(cfg: dict, code: str, url: str | None = None) -> dict:
         raise RuntimeError(f"Serverga ulanib bo'lmadi ({base}): {exc.reason}") from None
     path = key_path(cfg)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(res["key"], encoding="ascii")
+    # faqat egasi (Linux'da root) o'qiy oladi; Windows'da papka ruxsatlari install.ps1 da
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write(res["key"])
+    if os.name == "posix":
+        os.chmod(path, 0o600)
     return {"group": res.get("group"), "agent_id": res.get("agent_id"), "url": base}
 
 

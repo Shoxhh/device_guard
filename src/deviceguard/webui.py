@@ -402,7 +402,8 @@ a.btn{text-decoration:none;color:inherit}
             <li>Bitta kod muddati tugaguncha istalgancha kompyuterga ishlaydi. Kalitni qo'lda ko'chirish kerak emas.</li>
           </ol>
           <div class="inline" style="margin-top:12px"><a class="btn" href="/download/windows" download>Windows uchun o'rnatuvchi (kodsiz)</a>
-            <span class="muted" style="font-size:13px">Kodsiz faylda kod o'rnatish paytida qo'lda kiritiladi.</span></div></div></div>
+            <a class="btn" href="/download/linux" download>Linux uchun arxiv</a>
+            <span class="muted" style="font-size:13px">Kodsiz faylda kod o'rnatish paytida qo'lda kiritiladi. Linux uchun kod yonidagi "Linux buyrug'i" tugmasidan foydalaning.</span></div></div></div>
         <div class="card" style="margin-bottom:16px"><header><h2>Yangi guruh</h2></header>
           <form class="pad inline" id="grpForm"><input id="grpName" placeholder="Masalan: Buxgalteriya" maxlength="60" required style="flex:1;min-width:200px">
             <button class="btn primary" type="submit">Qo'shish</button></form></div>
@@ -882,6 +883,7 @@ function left(ts){ const s = Math.max(0, (new Date(ts) - Date.now())/1000);
   if (s < 60) return Math.floor(s)+" soniya"; if (s < 3600) return Math.floor(s/60)+" daqiqa";
   return Math.floor(s/3600)+" soat "+Math.floor(s%3600/60)+" daqiqa"; }
 function dlink(code){ return location.origin + "/download/windows?code=" + encodeURIComponent(code); }
+function linuxCmd(code){ return "curl -fsSL " + location.origin + "/download/linux -o deviceguard.tar.gz && tar xzf deviceguard.tar.gz && sudo ./deviceguard/install.sh --code " + code + " --server " + location.origin; }
 async function copy(text){ try { await navigator.clipboard.writeText(text); toast("Nusxalandi: "+text); }
   catch(e){ toast(text); } }
 function renderGroups(){
@@ -895,7 +897,8 @@ function renderGroups(){
       h("div",{class:"left"}, h("div",{class:"code"},c.code),
         h("small",{},"Yana "+left(c.expires)+" amal qiladi · "+c.uses+" ta kompyuter ulandi")),
       h("button",{class:"btn icon",title:"Kodni nusxalash","aria-label":"Kodni nusxalash",onclick:()=>copy(c.code)},svg("i-copy")),
-      h("button",{class:"btn",title:"Kod yozilgan o'rnatuvchini yuklab olish havolasi",onclick:()=>copy(dlink(c.code))},"Yuklab olish havolasi"),
+      h("button",{class:"btn",title:"Kod yozilgan o'rnatuvchini yuklab olish havolasi",onclick:()=>copy(dlink(c.code))},"Windows havolasi"),
+      h("button",{class:"btn",title:"Linux terminalida ishga tushiriladigan buyruq (Ubuntu, Debian)",onclick:()=>copy(linuxCmd(c.code))},"Linux buyrug'i"),
       h("button",{class:"btn bad",onclick:()=>revoke(c.code)},"Bekor qilish")));
     return h("div",{class:"card grp"},
       h("header",{}, h("div",{}, h("div",{class:"gname"},g.name),

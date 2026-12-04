@@ -549,3 +549,32 @@ def test_download_setup_with_code_in_file_name(env, tmp_path):
     assert status == 200 and 'filename="DeviceGuard-Setup-0.4.0.exe"' in headers["Content-Disposition"]
     status, _, body = _raw(cfg, "/download/windows?code=ZZZZ-ZZZZ")
     assert status == 403 and "noto'g'ri".encode() in body
+
+
+def test_download_linux_and_empty_files_ignored(env):
+    cfg, srv, *_ = env
+    srv.downloads.mkdir(parents=True, exist_ok=True)
+    (srv.downloads / "DeviceGuard-Setup-0.4.0.exe").write_bytes(b"")          # chala yuklangan fayl
+    assert _raw(cfg, "/download/windows")[0] == 302
+    status, headers, _ = _raw(cfg, "/download/linux")
+    assert status == 302 and _req(cfg, "/api/public")[1]["download_linux"] == "external"
+    (srv.downloads / "deviceguard-0.4.0-linux.tar.gz").write_bytes(b"\x1f\x8b" + b"z" * 100)
+    status, headers, body = _raw(cfg, "/download/linux")
+    assert status == 200 and body.startswith(b"\x1f\x8b")
+    assert 'filename="deviceguard-0.4.0-linux.tar.gz"' in headers["Content-Disposition"]
+
+
+def test_enrolled_key_is_private(env, tmp_path):
+    import os
+    import stat
+    from deviceguard import hub as hub_mod
+    cfg, srv, store, *_ = env
+    owner = _login(cfg)
+    gid = _req(cfg, "/api/groups", cookie=owner)[1]["groups"][0]["id"]
+    code = _req(cfg, "/api/codes", {"group": gid, "minutes": 15}, cookie=owner)[1]["code"]
+    acfg = copy.deepcopy(cfg)
+    acfg["general"]["database"] = str(tmp_path / "k" / "dg.db")
+    hub_mod.enroll(acfg, code)
+    mode = stat.S_IMODE(os.stat(hub_mod.key_path(acfg)).st_mode)
+    if os.name == "posix":
+        assert mode == 0o600

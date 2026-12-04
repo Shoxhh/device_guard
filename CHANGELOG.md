@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](h
 ## [Unreleased]
 
 ### Qo'shildi
+- **Linux agenti o'rnatuvchisi** (Ubuntu 22.04/24.04, Debian 12, Kali, Mint): `deviceguard-<versiya>-linux.tar.gz`,
+  `sudo ./deviceguard/install.sh --code XXXX-XXXX`. systemd xizmati, `/etc/deviceguard` va `/var/lib/deviceguard`
+  faqat root uchun (kalit 0600), boshlang'ich rejim `alert`. Panelda kod yonida "Linux buyrug'i" tugmasi, `/download/linux`
 - **Paneldan yuklab olish havolasi**: "Ulanish kodi olish" kod yozilgan havolani nusxalaydi
   (`/download/windows?code=...`). Yuklangan fayl nomida kod bor (`DeviceGuard-Setup-0.4.0_XXXX-XXXX.exe`),
   o'rnatuvchi uni o'zi to'ldiradi. Fayl `server.downloads` papkasidan beriladi, bo'lmasa `server.download_url` ga yo'naltiriladi

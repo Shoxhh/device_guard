@@ -7,6 +7,7 @@ API:
   POST /api/agent/enroll    agent: {code, agent} -> shu kompyuterning alohida kaliti (ulanish kodi bilan)
   POST /api/agent/check     o'rnatuvchi: {code} -> kod to'g'rimi, qaysi guruh (kod sarflanmaydi)
   GET  /download/windows?code=..  Setup.exe (fayl nomiga ulanish kodi qo'shiladi, o'rnatuvchi uni o'zi o'qiydi)
+  GET  /download/linux            deviceguard-<versiya>-linux.tar.gz (ichida install.sh)
   POST /api/agent/sync      agent (Bearer kompyuter kaliti yoki eski umumiy agent_key): holat + hodisalar
   GET  /api/public          login sahifasi uchun: ro'yxatdan o'tish yoqilganmi
   POST /api/register        {user, password}  yangi admin (o'z guruhlari va kompyuterlarini ko'radi)
@@ -119,6 +120,7 @@ def pretty_code(code: str) -> str:
     return code[:4] + "-" + code[4:]
 DOWNLOAD_URL = "https://github.com/Shoxhh/device_guard/releases/latest"
 SETUP_GLOB = "DeviceGuard-Setup-*.exe"
+LINUX_GLOB = "deviceguard-*-linux.tar.gz"
 DECIDED = {"ADMIN_APPROVED": "APPROVED", "ADMIN_DENIED": "DENIED"}
 MAX_BODY = 4 * 1024 * 1024
 SESSION_HOURS = 12
@@ -677,9 +679,12 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path == "/api/public":
             return self._json(200, {"registration": self.app.registration, "version": __version__,
                                     "telegram": self.app.tg is not None,
-                                    "download": "local" if self.app.setup_file() else "external"})
+                                    "download": "local" if self.app.setup_file() else "external",
+                                    "download_linux": "local" if self.app.setup_file(LINUX_GLOB) else "external"})
         if url.path == "/download/windows":
             return self._download(url)
+        if url.path == "/download/linux":
+            return self._download_linux()
         if url.path == "/api/tg/status":
             if self.app.tg is None:
                 return self._json(404, {"error": "Telegram bot sozlanmagan"})
@@ -841,10 +846,20 @@ class _Handler(BaseHTTPRequestHandler):
         if f is None:
             return self._send(302, b"", "text/plain", {"Location": self.app.download_url})
         name = f.stem + (f"_{pretty_code(code)}" if code else "") + ".exe"
-        size = f.stat().st_size
+        self._stream(f, name, "application/vnd.microsoft.portable-executable")
+        log.info("Setup.exe yuklab olindi (%s)%s", ip, " kod bilan" if code else "")
+
+    def _download_linux(self):
+        """Linux arxivi: kod install.sh ga --code bilan beriladi, fayl nomi o'zgarmaydi."""
+        f = self.app.setup_file(LINUX_GLOB)
+        if f is None:
+            return self._send(302, b"", "text/plain", {"Location": self.app.download_url})
+        self._stream(f, f.name, "application/gzip")
+
+    def _stream(self, f: Path, name: str, ctype: str) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "application/vnd.microsoft.portable-executable")
-        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(f.stat().st_size))
         self.send_header("Content-Disposition", f'attachment; filename="{name}"')
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -854,7 +869,6 @@ class _Handler(BaseHTTPRequestHandler):
         with f.open("rb") as fh:
             while chunk := fh.read(256 * 1024):
                 self.wfile.write(chunk)
-        log.info("Setup.exe yuklab olindi (%s)%s", ip, " kod bilan" if code else "")
 
     def _tg(self):
         if self.app.tg is None:
@@ -1153,10 +1167,10 @@ class WebServer:
         return (f"dg_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}"
                 + ("; Secure" if self.tls else ""))
 
-    def setup_file(self) -> Path | None:
-        """Papkadagi eng yangi Setup.exe (yo'q bo'lsa None: havola download_url ga yo'naltiriladi)."""
+    def setup_file(self, pattern: str = SETUP_GLOB) -> Path | None:
+        """Papkadagi eng yangi o'rnatuvchi (yo'q yoki bo'sh bo'lsa None: download_url ga yo'naltiriladi)."""
         try:
-            files = [f for f in self.downloads.glob(SETUP_GLOB) if f.is_file()]
+            files = [f for f in self.downloads.glob(pattern) if f.is_file() and f.stat().st_size > 0]
         except OSError:
             return None
         return max(files, key=lambda f: f.stat().st_mtime) if files else None
