@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](h
 ## [Unreleased]
 
 ### Qo'shildi
+- **Bitta Next-Next o'rnatuvchi** `DeviceGuard-Setup-<versiya>.exe` (Inno Setup): ichida sir yo'q,
+  ochiq GitHub Releases'ga qo'yiladi. O'rnatishda paneldagi **ulanish kodi** so'raladi va oldindan
+  tekshiriladi; jim o'rnatish: `/VERYSILENT /CODE=XXXX-XXXX`. "Ilovalar" ro'yxatidan o'chiriladi
+- **Ulanish kodi va har kompyuterga alohida kalit**: umumiy `agent_key` ni qo'lda ko'chirish shart emas.
+  `deviceguard enroll KOD`, kalit `agent.key` da; kompyuter paneldan o'chirilsa kaliti bekor bo'ladi
+- **Admin ro'yxatdan o'tishi va guruhlar**: yangi adminlar faqat o'z guruhlarini ko'radi; bosh admin
+  "Adminlar" sahifasida bloklaydi va parolini tiklaydi
+- Panelning yangi dizayni: chap menyu, qorong'i rejim, 24 soatlik grafik, qidiruv va filtrlar
 - Markaziy veb-panel (`deviceguard server`): DeviceGuard o'rnatilgan barcha kompyuterlar, ularning
   holati (onlayn/oflayn), qurilmalari va hodisalari bitta sahifada. Begona qurilmaga ruxsat berish,
   ruxsat + fayl kuzatuvi va rad etish paneldan bajariladi. Kompyuterlar serverga `web:` sozlamasi

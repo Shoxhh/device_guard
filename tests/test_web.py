@@ -386,3 +386,16 @@ def _login_as(cfg, user, password):
     code, _, cookie = _req(cfg, "/api/login", {"user": user, "password": password})
     assert code == 200
     return cookie.split(";")[0]
+
+
+def test_check_code_does_not_consume(env):
+    cfg, srv, *_ = env
+    owner = _login(cfg)
+    _, ov, _ = _req(cfg, "/api/overview", cookie=owner)
+    _, res, _ = _req(cfg, "/api/codes", {"group": ov["groups"][0]["id"], "minutes": 60}, cookie=owner)
+    code, r, _ = _req(cfg, "/api/agent/check", {"code": res["code"]}, headers={"X-DeviceGuard": ""})
+    assert code == 200 and r["group"] == "Asosiy guruh"
+    assert '"group": "Asosiy guruh"' in json.dumps(r, ensure_ascii=False)   # o'rnatuvchi shu ko'rinishni o'qiydi
+    assert _req(cfg, "/api/agent/check", {"code": "ZZZZ-ZZZZ"})[0] == 403
+    _, g, _ = _req(cfg, "/api/groups", cookie=owner)
+    assert g["groups"][0]["codes"][0]["uses"] == 0

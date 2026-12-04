@@ -5,6 +5,7 @@ Faqat standart kutubxona (http.server + sqlite3), qo'shimcha o'rnatish talab qil
 
 API:
   POST /api/agent/enroll    agent: {code, agent} -> shu kompyuterning alohida kaliti (ulanish kodi bilan)
+  POST /api/agent/check     o'rnatuvchi: {code} -> kod to'g'rimi, qaysi guruh (kod sarflanmaydi)
   POST /api/agent/sync      agent (Bearer kompyuter kaliti yoki eski umumiy agent_key): holat + hodisalar
   GET  /api/public          login sahifasi uchun: ro'yxatdan o'tish yoqilganmi
   POST /api/register        {user, password}  yangi admin (o'z guruhlari va kompyuterlarini ko'radi)
@@ -383,6 +384,14 @@ class Hub:
             self._group(who, row["group_id"])
             return self.db.execute("DELETE FROM enroll_codes WHERE code=?", (code,)).rowcount == 1
 
+    def check_code(self, code: str) -> dict:
+        with self.lock:
+            row = self.db.execute("SELECT g.name, c.expires FROM enroll_codes c JOIN groups g ON g.id=c.group_id "
+                                  "WHERE c.code=? AND c.expires>?", (normalize_code(code), utcnow())).fetchone()
+        if row is None:
+            raise PermissionError("Ulanish kodi noto'g'ri yoki muddati tugagan")
+        return {"ok": True, "group": row["name"], "expires": row["expires"]}
+
     def enroll(self, code: str, agent: dict, ip: str) -> dict:
         """Ulanish kodi to'g'ri bo'lsa kompyuterni guruhga biriktiradi va unga alohida kalit beradi."""
         aid = str(agent.get("id") or "")
@@ -643,6 +652,8 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._agent_sync()
             if path == "/api/agent/enroll":
                 return self._enroll()
+            if path == "/api/agent/check":
+                return self._enroll(check_only=True)
             if path == "/api/login":
                 return self._login()
             # CSRF: brauzer boshqa saytdan bu sarlavhani qo'sha olmaydi (+ SameSite=Strict cookie)
@@ -717,13 +728,15 @@ class _Handler(BaseHTTPRequestHandler):
                                              "Paneldan yangi ulanish kodi oling va qayta ulang"})
         return self._json(200, self.app.hub.sync(body, self._ip()))
 
-    def _enroll(self):
+    def _enroll(self, check_only: bool = False):
         ip = self._ip()
         if self._limited("enroll:" + ip):
             return
         body = self._body()
         agent = body.get("agent") if isinstance(body.get("agent"), dict) else {}
         try:
+            if check_only:      # o'rnatuvchi kodni oldindan tekshiradi (kod sarflanmaydi)
+                return self._json(200, self.app.hub.check_code(str(body.get("code") or "")))
             res = self.app.hub.enroll(str(body.get("code") or ""), agent, ip)
         except PermissionError as exc:
             self.app.login_failed("enroll:" + ip)

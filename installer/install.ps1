@@ -1,5 +1,7 @@
-# DeviceGuard o'rnatuvchisi. install.bat orqali (Administrator) ishga tushiring yoki:
-#   install.bat yonida kalit.txt bo'lsa (ichida agent kaliti), hech narsa so'ramaydi
+# DeviceGuard o'rnatuvchisi. Odatda DeviceGuard-Setup.exe (Inno Setup) uni o'zi chaqiradi:
+#   install.ps1 -InPlace -NonInteractive -EnrollCode K7P4-2XQM -ServerUrl https://...
+# Zip'dagi install.bat orqali (Administrator) ham ishlaydi: ulanish kodi so'raladi.
+#   Eski usul: install.bat yonida kalit.txt bo'lsa (ichida umumiy agent kaliti), hech narsa so'ramaydi
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -ServerUrl http://192.168.1.10:8800 -AgentKey KALIT
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -BotToken 123:ABC -ChatId 123456789
 #
@@ -15,6 +17,9 @@
 param(
     [string]$ServerUrl,
     [string]$AgentKey,
+    [string]$EnrollCode,        # paneldagi vaqtli ulanish kodi: server shu kompyuterga alohida kalit beradi
+    [switch]$InPlace,           # fayllar allaqachon Program Files\DeviceGuard da (Setup.exe nusxalagan)
+    [switch]$NonInteractive,    # hech narsa so'ralmaydi (Setup.exe)
     [string]$BotToken,
     [string]$ChatId,
     [ValidateSet("log_only", "alert", "block")][string]$Mode = "block",
@@ -39,9 +44,14 @@ $Data = Join-Path $env:ProgramData "DeviceGuard"
 $Exe = Join-Path $Install "deviceguard.exe"
 $Cfg = Join-Path $Data "config.yaml"
 $TaskName = "DeviceGuard"
+if ($InPlace) { $Src = $Install }
 
-if (-not (Test-Path (Join-Path $Src "deviceguard.exe"))) { throw "app\deviceguard.exe topilmadi: $Src" }
+New-Item -ItemType Directory -Force (Join-Path $Data "logs") | Out-Null
+try { Start-Transcript -Path (Join-Path $Data "logs\install.log") -Force | Out-Null } catch { }
 
+if (-not (Test-Path (Join-Path $Src "deviceguard.exe"))) { throw "deviceguard.exe topilmadi: $Src" }
+
+if (-not $InPlace) {
 Step "Eski nusxani to'xtatish"
 if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
     Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
@@ -56,6 +66,7 @@ for ($i = 1; $i -le 10; $i++) {
     if ($LASTEXITCODE -lt 8) { break }
     if ($i -eq 10) { throw "robocopy xatosi: $LASTEXITCODE" }
     Start-Sleep -Seconds 3
+}
 }
 $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
 if (($machinePath -split ";") -notcontains $Install) {
@@ -90,18 +101,20 @@ if ($ConfigFile) {
 } elseif (Test-Path $besideCfg) {
     Copy-Item $besideCfg $Cfg -Force
     Write-Host "  o'rnatuvchi yonidagi config.yaml dan olindi"
-} elseif ((Test-Path $Cfg) -and -not $BotToken -and -not $ServerUrl -and -not $AgentKey) {
+} elseif ((Test-Path $Cfg) -and ($InPlace -or (-not $BotToken -and -not $ServerUrl -and -not $AgentKey))) {
     Write-Host "  mavjud config saqlandi"
 } else {
     if (-not $ServerUrl -and -not $BotToken) {
         $ServerUrl = $DefaultServerUrl
         Write-Host "  veb-panel: $ServerUrl"
     }
-    if ($ServerUrl -and -not $AgentKey) { $AgentKey = Read-Host "Agent kaliti (serverdagi server.agent_key)" }
-    if (-not $ServerUrl -and -not $BotToken) {
+    if ($ServerUrl -and -not $AgentKey -and -not $EnrollCode -and -not $NonInteractive) {
+        $EnrollCode = Read-Host "Ulanish kodi (panel -> Guruhlar va ulanish -> Ulanish kodi olish)"
+    }
+    if (-not $ServerUrl -and -not $BotToken -and -not $NonInteractive) {
         $BotToken = Read-Host "Telegram bot tokeni (BotFather), bo'sh qoldirsangiz faqat log"
     }
-    if ($BotToken -and -not $ChatId) {
+    if ($BotToken -and -not $ChatId -and -not $NonInteractive) {
         $ChatId = Read-Host "Telegram chat_id (bilmasangiz bo'sh qoldiring - botga /start yozib, keyin aniqlaymiz)"
     }
     $text = [IO.File]::ReadAllText((Join-Path $Here "config.example.yaml"))
@@ -109,12 +122,11 @@ if ($ConfigFile) {
     if ($ServerUrl) {
         $text = $text.Replace("enabled: false             # veb-panel", "enabled: true              # veb-panel")
         $text = $text.Replace("http://SERVER_IP:8800", $ServerUrl.TrimEnd("/"))
-        $text = $text.Replace("AGENT_KALITI_SHU_YERGA", $AgentKey)
     }
     if ($BotToken) { $text = $text.Replace("BOT_TOKEN_SHU_YERGA", $BotToken) }
     if ($ChatId) { $text = $text.Replace("ADMIN_CHAT_ID", $ChatId) }
     [IO.File]::WriteAllText($Cfg, $text, $utf8)
-    if ($BotToken -and -not $ChatId) {
+    if ($BotToken -and -not $ChatId -and -not $NonInteractive) {
         Write-Host "  Telegramda botingizga /start yozing, keyin Enter bosing..." -ForegroundColor Yellow
         [void](Read-Host)
         & $Exe -c $Cfg alert chat-id
@@ -137,8 +149,39 @@ if ($AgentKey -and -not $BotToken) {
     Write-Host "  veb-panel: $ServerUrl, rejim: $Mode"
 }
 
+# Hali ulanmagan kompyuter (agent.key yo'q): install.bat orqali bo'lsa kodni so'raymiz
+if (-not $EnrollCode -and -not $AgentKey -and -not $BotToken -and -not $NonInteractive `
+        -and -not (Test-Path (Join-Path $Data "agent.key"))) {
+    $EnrollCode = Read-Host "Ulanish kodi (panel -> Guruhlar va ulanish -> Ulanish kodi olish)"
+}
+if (-not $ServerUrl) { $ServerUrl = $DefaultServerUrl }
+
+# Ulanish kodi: veb-panelni yoqamiz, eski/namunadagi umumiy kalitni tozalaymiz (u endi kerak emas)
+if ($EnrollCode -or ($InPlace -and $ServerUrl -and -not $BotToken -and -not $AgentKey)) {
+    if (-not $ServerUrl) { $ServerUrl = $DefaultServerUrl }
+    $t = [IO.File]::ReadAllText($Cfg)
+    $t = [regex]::Replace($t, '(?m)^(\s*url:\s*)"[^"]*"', '${1}"' + $ServerUrl.TrimEnd("/") + '"')
+    $t = [regex]::Replace($t, '(?m)^(\s*enabled:\s*)false(\s*# veb-panel)', '${1}true$2')
+    $t = [regex]::Replace($t, '(?m)^(\s*mode:\s*)(log_only|alert|block)\b', '${1}' + $Mode)
+    if ($EnrollCode) { $t = [regex]::Replace($t, '(?m)^(\s*agent_key:\s*)"AGENT_KALITI_SHU_YERGA"', '${1}""') }
+    [IO.File]::WriteAllText($Cfg, $t, $utf8)
+    Write-Host "  veb-panel: $ServerUrl, rejim: $Mode"
+}
+
 # Bundan keyin deviceguard.exe stderr'ga log yozadi; PowerShell 5.1 buni xato deb to'xtamasin
 $ErrorActionPreference = "Continue"
+
+if ($EnrollCode) {
+    Step "Panelga ulanish (ulanish kodi bilan)"
+    & $Exe -c $Cfg enroll $EnrollCode --url $ServerUrl.TrimEnd("/")
+    if ($LASTEXITCODE) {
+        try { Stop-Transcript | Out-Null } catch { }
+        Write-Error "Panelga ulanib bo'lmadi: kod noto'g'ri, muddati tugagan yoki server javob bermadi"
+        exit 2
+    }
+} elseif (-not (Test-Path (Join-Path $Data "agent.key")) -and -not $AgentKey -and -not $BotToken) {
+    Write-Warning "Kompyuter panelga ulanmagan. Ulash: deviceguard enroll KOD --url $ServerUrl"
+}
 
 if (-not $NoLearn) {
     Step "Hozir ulangan qurilmalarni whitelistga qo'shish (ishonchli deb)"
@@ -171,7 +214,7 @@ else { Write-Warning "Monitor ishga tushmadi: $Data\logs\deviceguard.log ni ko'r
 & $Exe -c $Cfg status
 if (Select-String -Path $Cfg -Pattern "enabled: true\s+# veb-panel" -Quiet) {
     & $Exe -c $Cfg web test
-    if ($LASTEXITCODE) { Write-Warning "Veb-panelga ulanib bo'lmadi (manzil, agent kaliti, firewall yoki server ishlayotganini tekshiring)" }
+    if ($LASTEXITCODE) { Write-Warning "Veb-panelga ulanib bo'lmadi (manzil, ulanish, firewall yoki server ishlayotganini tekshiring)" }
 } else {
     & $Exe -c $Cfg alert test
     if ($LASTEXITCODE) { Write-Warning "Telegram test xabari yuborilmadi (token/chat_id yoki internetni tekshiring)" }
@@ -179,4 +222,6 @@ if (Select-String -Path $Cfg -Pattern "enabled: true\s+# veb-panel" -Quiet) {
 
 Write-Host "`nDeviceGuard o'rnatildi." -ForegroundColor Green
 Write-Host "  Buyruqlar (Administrator terminalda): deviceguard status | scan | events --last 24h | report"
-Write-Host "  O'chirish: uninstall.bat"
+Write-Host "  O'chirish: Sozlamalar -> Ilovalar -> DeviceGuard (yoki uninstall.bat)"
+try { Stop-Transcript | Out-Null } catch { }
+exit 0
