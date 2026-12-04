@@ -169,3 +169,60 @@ def test_server_refuses_placeholder_secrets(tmp_path):
     cfg["server"]["database"] = str(tmp_path / "s.db")
     with pytest.raises(RuntimeError, match="agent_key"):
         WebServer(cfg)
+
+
+def test_change_login_and_password(env):
+    cfg, srv, *_ = env
+    cookie = _login(cfg)
+    other = _login(cfg)                                    # boshqa brauzer
+    # joriy parol noto'g'ri
+    code, res, _ = _req(cfg, "/api/account", {"current": "xato", "user": "shox", "password": "yangiParol1"},
+                        cookie=cookie)
+    assert code == 403
+    # yangi parol juda qisqa
+    code, _, _ = _req(cfg, "/api/account", {"current": "parol1234", "user": "shox", "password": "123"},
+                      cookie=cookie)
+    assert code == 400
+    code, _, _ = _req(cfg, "/api/account", {"current": "parol1234", "user": "a b", "password": "yangiParol1"},
+                      cookie=cookie)
+    assert code == 400
+    # CSRF sarlavhasisiz rad etiladi
+    code, _, _ = _req(cfg, "/api/account", {"current": "parol1234", "user": "shox", "password": "yangiParol1"},
+                      cookie=cookie, headers={"X-DeviceGuard": "0"})
+    assert code == 403
+
+    code, res, setc = _req(cfg, "/api/account", {"current": "parol1234", "user": "shox", "password": "yangiParol1"},
+                           cookie=cookie)
+    assert code == 200 and res["user"] == "shox"
+    new_cookie = setc.split(";")[0]
+    _, ov, _ = _req(cfg, "/api/overview", cookie=new_cookie)
+    assert ov["admin"] == "shox"
+    assert _req(cfg, "/api/overview", cookie=cookie)[0] == 401      # eski sessiyalar yopildi
+    assert _req(cfg, "/api/overview", cookie=other)[0] == 401
+    assert _req(cfg, "/api/login", {"user": "admin", "password": "parol1234"})[0] == 401
+    assert _req(cfg, "/api/login", {"user": "shox", "password": "parol1234"})[0] == 401
+    assert _req(cfg, "/api/login", {"user": "shox", "password": "yangiParol1"})[0] == 200
+
+    # faqat loginni almashtirish (parol bo'sh): parol o'zgarmaydi
+    code, _, setc = _req(cfg, "/api/account", {"current": "yangiParol1", "user": "boss", "password": ""},
+                         cookie=new_cookie)
+    assert code == 200
+    assert _req(cfg, "/api/login", {"user": "boss", "password": "yangiParol1"})[0] == 200
+
+    # server qayta ishga tushganda ham saqlanadi (bazada), config.yaml dagisidan ustun
+    again = WebServer(cfg)
+    assert again.admin_user == "boss" and check_password("yangiParol1", again.admin_password)
+    # --reset-admin: config.yaml dagisiga qaytish
+    assert srv.hub.reset_admin()
+    again = WebServer(cfg)
+    assert again.admin_user == "admin" and check_password("parol1234", again.admin_password)
+
+
+def test_change_password_wrong_current_is_rate_limited(env):
+    cfg, *_ = env
+    cookie = _login(cfg)
+    for _ in range(10):
+        _req(cfg, "/api/account", {"current": "xato", "user": "admin", "password": "yangiParol1"}, cookie=cookie)
+    code, _, _ = _req(cfg, "/api/account", {"current": "parol1234", "user": "admin", "password": "yangiParol1"},
+                      cookie=cookie)
+    assert code == 429

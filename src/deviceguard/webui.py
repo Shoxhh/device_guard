@@ -94,6 +94,13 @@ td.wrap{white-space:normal;min-width:200px}
 .kv b{display:block;font-size:12px;color:var(--muted);font-weight:500}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:8px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+.modal-bg{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:15;display:grid;place-items:center;padding:16px}
+.modal{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:var(--shadow);max-height:100%;overflow:auto}
+.modal h2{margin:0 0 4px;font-size:17px}
+.modal label{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 4px}
+.modal input{width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}
+.modal hr{border:0;border-top:1px solid var(--line);margin:18px 0 4px}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 [hidden]{display:none!important}
 @media (max-width:640px){.bar .live,.bar .sub,#who{display:none}.stats{grid-template-columns:1fr 1fr}
   .stat{padding:10px 12px}.stat .v{font-size:22px}.cards{grid-template-columns:1fr;padding:10px}
@@ -121,6 +128,7 @@ td.wrap{white-space:normal;min-width:200px}
   <div class="sp"></div>
   <div class="live"><span class="dot on" id="liveDot"></span><span id="liveText">yangilanmoqda</span></div>
   <span class="muted" id="who"></span>
+  <button class="btn" id="settings" title="Login va parolni almashtirish">Sozlamalar</button>
   <button class="btn" id="logout">Chiqish</button>
 </div></header>
 <main>
@@ -176,6 +184,24 @@ td.wrap{white-space:normal;min-width:200px}
   </div>
 </aside>
 <div class="drawer-bg" id="drawerBg"></div>
+<div class="modal-bg" id="acctBg" hidden>
+  <form class="modal" id="acctForm" role="dialog" aria-modal="true" aria-labelledby="acctTitle" autocomplete="off">
+    <h2 id="acctTitle">Login va parolni almashtirish</h2>
+    <div class="muted">Saqlangandan keyin boshqa barcha brauzerlardagi kirishlar yopiladi.</div>
+    <label for="aCur">Joriy parol</label>
+    <input id="aCur" type="password" autocomplete="current-password" required>
+    <hr>
+    <label for="aUser">Yangi login</label>
+    <input id="aUser" autocomplete="username" maxlength="64" required>
+    <label for="aNew">Yangi parol <span class="muted">(kamida 8 belgi; o'zgartirmaslik uchun bo'sh qoldiring)</span></label>
+    <input id="aNew" type="password" autocomplete="new-password" minlength="8">
+    <label for="aNew2">Yangi parolni qayta kiriting</label>
+    <input id="aNew2" type="password" autocomplete="new-password">
+    <div class="err" id="acctErr"></div>
+    <div class="acts"><button class="btn" type="button" id="acctCancel">Bekor qilish</button>
+      <button class="btn primary" type="submit" id="acctSave">Saqlash</button></div>
+  </form>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -215,7 +241,7 @@ async function api(path, body){
   return j;
 }
 
-function showLogin(){ clearInterval(timer); timer=null; $("app").hidden=true; $("login").hidden=false; closeDrawer(); $("u").focus(); }
+function showLogin(){ clearInterval(timer); timer=null; $("app").hidden=true; $("login").hidden=false; closeDrawer(); closeAcct(); $("u").focus(); }
 function showApp(){ $("login").hidden=true; $("app").hidden=false; if(!timer) timer=setInterval(refresh,5000); }
 
 $("loginForm").addEventListener("submit", async e=>{
@@ -334,6 +360,25 @@ document.addEventListener("keydown", e => { if (e.key==="Escape") closeDrawer();
 $("dForget").addEventListener("click", async ()=>{
   if (!openAgent || !confirm("Kompyuter va uning barcha hodisalari paneldan o'chirilsinmi?\nAgent ishlayotgan bo'lsa, keyingi aloqada qayta paydo bo'ladi.")) return;
   try { await api("/api/forget",{agent:openAgent}); closeDrawer(); toast("O'chirildi"); refresh(); } catch(e){ toast("Xato: "+e.message); }
+});
+function openAcct(){ $("acctForm").reset(); $("acctErr").textContent=""; $("aUser").value = data ? data.admin : "";
+  $("acctBg").hidden=false; $("aCur").focus(); }
+function closeAcct(){ $("acctBg").hidden=true; $("acctForm").reset(); }
+$("settings").addEventListener("click", openAcct);
+$("acctCancel").addEventListener("click", closeAcct);
+$("acctBg").addEventListener("click", e => { if (e.target === $("acctBg")) closeAcct(); });
+document.addEventListener("keydown", e => { if (e.key==="Escape" && !$("acctBg").hidden) closeAcct(); });
+$("acctForm").addEventListener("submit", async e=>{
+  e.preventDefault(); $("acctErr").textContent="";
+  const user=$("aUser").value.trim(), pw=$("aNew").value;
+  if (pw !== $("aNew2").value){ $("acctErr").textContent="Yangi parollar mos emas"; return; }
+  if (pw && pw.length < 8){ $("acctErr").textContent="Yangi parol kamida 8 belgi bo'lsin"; return; }
+  if (data && user===data.admin && !pw){ $("acctErr").textContent="Hech narsa o'zgarmadi"; return; }
+  $("acctSave").disabled=true;
+  try { const r = await api("/api/account",{current:$("aCur").value,user,password:pw});
+    closeAcct(); toast("Saqlandi. Login: "+r.user); refresh(); }
+  catch(err){ if (err.message !== "401") $("acctErr").textContent = err.message; }
+  finally { $("acctSave").disabled=false; }
 });
 $("agentQ").addEventListener("input", ()=> data && render());
 $("evHost").addEventListener("change", ()=> data && render());

@@ -103,6 +103,7 @@ Mavjud o'rnatishda config'ni o'zgartirgandan keyin monitorni qayta ishga tushiri
 | Kompyuterlar | Holat (30 soniya aloqa bo'lmasa oflayn), foydalanuvchi, IP, rejim, versiya, oxirgi aloqa. Qatorni bossangiz kompyuter tafsilotlari ochiladi |
 | Kompyuter tafsilotlari | Shu kompyuterga ulangan barcha qurilmalar (ruxsat etilgan yoki begona, hozir ulangan yoki uzilgan) va uning hodisalari |
 | So'nggi hodisalar | Hammasi yoki faqat begonalar, kompyuter bo'yicha filtr |
+| Sozlamalar | Admin login va parolini almashtirish (joriy parol so'raladi) |
 
 Sahifa har 5 soniyada o'zi yangilanadi. Tugma bosilganda buyruq kompyuterga uning keyingi
 aloqasida (`web.sync_seconds`, standart 5 soniya) yetadi. Natija kompyuterdan qaytgach,
@@ -120,6 +121,13 @@ so'rov ro'yxatdan yo'qoladi. Block rejimida "Ruxsat berish" qurilmani darhol yoq
 - **Admin.** Sessiya 12 soat davom etadi va server qayta ishga tushsa tugaydi.
   5 daqiqada 10 ta xato urinishdan keyin shu IP'dan kirish vaqtincha bloklanadi.
   Cookie `HttpOnly`/`SameSite=Strict`, admin so'rovlari CSRF sarlavhasini talab qiladi.
+- **Login va parolni almashtirish.** Panelning yuqorisidagi "Sozlamalar" tugmasi. Joriy parol
+  kiritiladi, yangi parol kamida 8 belgi. Yangi login/parol `server.db` bazasiga (xeshlangan holda)
+  yoziladi va `config.yaml` hamda `DEVICEGUARD_ADMIN_PASSWORD` dagisidan ustun turadi; saqlangach
+  boshqa barcha brauzerlardagi kirishlar yopiladi. Noto'g'ri joriy parol ham kirish urinishlari
+  limitiga qo'shiladi. Parol unutilsa, serverda `deviceguard server --reset-admin` (Docker'da
+  `packaging/server.sh passwd` buni o'zi qiladi) panelda o'rnatilganini o'chiradi va `config.yaml`
+  dagi login/parol yana ishlaydi.
 - **Ro'yxatdan o'chirish.** Kompyuter va uning hodisalari faqat panel bazasidan o'chadi. Agent
   hali o'rnatilgan bo'lsa, keyingi aloqada kompyuter qayta paydo bo'ladi.
 

@@ -73,6 +73,8 @@ s = open(p).read()
 s = re.sub(r'(?m)^(\s*admin_password:\s*).*$', lambda m: f'{m.group(1)}"{h}"', s)
 open(p, "w").write(s)
 PY
-    docker restart "$NAME" >/dev/null && echo "Parol almashtirildi" ;;
+    # panelda almashtirilgan login/parol bo'lsa, o'chiramiz: config.yaml dagisi ishlasin
+    docker exec "$NAME" deviceguard -c /data/config.yaml server --reset-admin >/dev/null 2>&1 || true
+    docker restart "$NAME" >/dev/null && echo "Parol almashtirildi (login: config.yaml dagi admin_user)" ;;
   *) sed -n '2,5p' "$0"; exit 1 ;;
 esac
