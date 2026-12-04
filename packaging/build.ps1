@@ -38,3 +38,18 @@ Copy-Item config\config.example.yaml $Pkg
 Copy-Item README.md, LICENSE, CHANGELOG.md $Pkg
 Compress-Archive -Path "$Pkg\*" -DestinationPath "$Pkg.zip" -Force
 Write-Host "Tayyor: $Pkg.zip"
+
+# Next-Next o'rnatuvchi (Inno Setup): dist\DeviceGuard-Setup-<versiya>.exe
+$Iscc = @(
+    (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source,
+    "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe", "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if (-not $Iscc) {
+    Write-Warning "Inno Setup topilmadi: Setup.exe yig'ilmadi (o'rnatish: choco install innosetup -y)"
+} else {
+    & $Iscc /Q "/DAppVersion=$Version" "/DBuildDir=$Root\dist\deviceguard" "/DOutputDir=$Root\dist" installer\DeviceGuard.iss
+    if ($LASTEXITCODE) { throw "Inno Setup xatosi" }
+    Write-Host "Tayyor: dist\DeviceGuard-Setup-$Version.exe"
+}

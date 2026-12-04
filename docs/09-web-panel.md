@@ -103,6 +103,7 @@ Mavjud o'rnatishda config'ni o'zgartirgandan keyin monitorni qayta ishga tushiri
 | Kompyuterlar | Holat (30 soniya aloqa bo'lmasa oflayn), foydalanuvchi, IP, rejim, versiya, oxirgi aloqa. Qatorni bossangiz kompyuter tafsilotlari ochiladi |
 | Kompyuter tafsilotlari | Shu kompyuterga ulangan barcha qurilmalar (ruxsat etilgan yoki begona, hozir ulangan yoki uzilgan) va uning hodisalari |
 | So'nggi hodisalar | Hammasi yoki faqat begonalar, kompyuter bo'yicha filtr |
+| Sozlamalar | Admin login va parolini almashtirish (joriy parol so'raladi) |
 
 Sahifa har 5 soniyada o'zi yangilanadi. Tugma bosilganda buyruq kompyuterga uning keyingi
 aloqasida (`web.sync_seconds`, standart 5 soniya) yetadi. Natija kompyuterdan qaytgach,
@@ -120,6 +121,13 @@ so'rov ro'yxatdan yo'qoladi. Block rejimida "Ruxsat berish" qurilmani darhol yoq
 - **Admin.** Sessiya 12 soat davom etadi va server qayta ishga tushsa tugaydi.
   5 daqiqada 10 ta xato urinishdan keyin shu IP'dan kirish vaqtincha bloklanadi.
   Cookie `HttpOnly`/`SameSite=Strict`, admin so'rovlari CSRF sarlavhasini talab qiladi.
+- **Login va parolni almashtirish.** Panelning yuqorisidagi "Sozlamalar" tugmasi. Joriy parol
+  kiritiladi, yangi parol kamida 8 belgi. Yangi login/parol `server.db` bazasiga (xeshlangan holda)
+  yoziladi va `config.yaml` hamda `DEVICEGUARD_ADMIN_PASSWORD` dagisidan ustun turadi; saqlangach
+  boshqa barcha brauzerlardagi kirishlar yopiladi. Noto'g'ri joriy parol ham kirish urinishlari
+  limitiga qo'shiladi. Parol unutilsa, serverda `deviceguard server --reset-admin` (Docker'da
+  `packaging/server.sh passwd` buni o'zi qiladi) panelda o'rnatilganini o'chiradi va `config.yaml`
+  dagi login/parol yana ishlaydi.
 - **Ro'yxatdan o'chirish.** Kompyuter va uning hodisalari faqat panel bazasidan o'chadi. Agent
   hali o'rnatilgan bo'lsa, keyingi aloqada kompyuter qayta paydo bo'ladi.
 
@@ -128,3 +136,42 @@ so'rov ro'yxatdan yo'qoladi. Block rejimida "Ruxsat berish" qurilmani darhol yoq
 Server bazasi `server.database` da saqlanadi (standart: `C:\ProgramData\DeviceGuard\server.db`,
 Linux'da `~/.local/share/deviceguard/server.db`). Har bir kompyuterning o'z bazasi va hash-zanjirli
 logi avvalgidek o'zida qoladi. Panel ularning nusxasini ko'rsatadi.
+
+## Ulanish kodi bilan ulash (umumiy kalitsiz)
+
+1. Panelda **Guruhlar va ulanish** sahifasida guruh tanlab **Ulanish kodi olish** tugmasini bosing
+   (masalan `K7P4-2XQM`, muddati 15 daqiqa / 1 soat / 4 soat / 1 kun, muddat ichida istalgancha kompyuterga ishlaydi).
+2. Kompyuterda: `deviceguard enroll K7P4-2XQM --url https://SERVER` (o'rnatuvchi buni o'zi bajaradi).
+3. Server shu kompyuterga alohida kalit beradi, u `agent.key` faylida (baza papkasida) saqlanadi.
+   config.yaml ga kalit yozish shart emas. Kompyuter paneldan o'chirilsa, uning kaliti darhol bekor bo'ladi.
+
+Adminlar: config.yaml dagi admin **bosh admin** (hamma narsani ko'radi, "Adminlar" sahifasida boshqa
+adminlarni bloklaydi va parolini tiklaydi). Login sahifasidagi "Ro'yxatdan o'tish" orqali qo'shilgan admin
+faqat o'z guruhlari va kompyuterlarini ko'radi. Ro'yxatdan o'tishni yopish: `server.registration: false`.
+
+Eski `server.agent_key` (umumiy kalit) o'tish davrida ishlashda davom etadi; bunday kompyuterlar panelda
+"biriktirilmagan" bo'lib, faqat bosh adminga ko'rinadi. Hammasi kod bilan qayta ulangach, `agent_key` ni bo'sh qoldiring.
+
+## Telegram orqali tasdiqlash va parolni tiklash
+
+`server.telegram_bot_token` (yoki `DEVICEGUARD_BOT_TOKEN`) berilsa, panel serveri o'zi Telegram botni
+ishga tushiradi (getUpdates, webhook va qo'shimcha port kerak emas):
+
+- **Ro'yxatdan o'tish**: panel bot havolasini beradi -> botda Start -> "Raqamni yuborish" (faqat o'z
+  hisobining raqami qabul qilinadi) -> botga kelgan 6 xonali kod panelga kiritiladi -> login va parol.
+- **Login yoki parolni unutdim**: raqam kiritiladi -> raqamga bog'langan chatga kod va login yuboriladi ->
+  kod -> yangi login va parol. Ro'yxatda yo'q raqamga ham javob bir xil (raqamni sinab bo'lmaydi).
+- **Profil -> Telegram**: bosh admin va eski hisoblar raqamini shu yerda ulaydi.
+- Cheklovlar: kod 5 daqiqa, 5 ta xato urinishda bekor, qayta yuborish 60 soniyadan keyin (ko'pi bilan 3),
+  bitta raqamga soatiga 5 ta tiklash kodi, IP bo'yicha 5 daqiqada 10 ta so'rov.
+
+## Agentni paneldan yuklab olish
+
+"Guruhlar va ulanish" sahifasida **Ulanish kodi olish** bosilganda kod yozilgan havola nusxalanadi:
+`https://<panel>/download/windows?code=XXXX-XXXX`. Havoladan yuklangan fayl `DeviceGuard-Setup-<versiya>_XXXX-XXXX.exe`
+deb nomlanadi va o'rnatuvchi kodni fayl nomidan o'zi oladi (jim rejimda ham).
+
+Server faylni `server.downloads` papkasidan beradi (bo'sh bo'lsa: baza yonidagi `downloads/`, Docker'da `/data/downloads`).
+Papkaga GitHub Releases'dagi `DeviceGuard-Setup-<versiya>.exe` ni qo'ying; bir nechta bo'lsa eng yangisi beriladi.
+Papkada fayl bo'lmasa havola `server.download_url` (standart: GitHub Releases) ga yo'naltiriladi.
+Noto'g'ri yoki muddati tugagan kod bilan so'rov 403 qaytaradi va ulanish kodi kabi urinishlar soni cheklanadi.

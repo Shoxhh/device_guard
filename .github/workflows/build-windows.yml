@@ -3,6 +3,8 @@ name: build-windows
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths: ["installer/**", "packaging/**", ".github/workflows/build-windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -16,18 +18,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc.exe -ErrorAction SilentlyContinue) -and
+              -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
       - name: Build
         shell: pwsh
         run: ./packaging/build.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: DeviceGuard-win64
-          path: dist/DeviceGuard-*-win64.zip
+          path: |
+            dist/DeviceGuard-*-win64.zip
+            dist/DeviceGuard-Setup-*.exe
       # v* teg push qilinganda: zip'ni ochiq GitHub Release'ga qo'yadi,
       # uni GitHub akkauntisiz ham istalgan odam yuklab oladi.
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/DeviceGuard-*-win64.zip
+          files: |
+            dist/DeviceGuard-Setup-*.exe
+            dist/DeviceGuard-*-win64.zip
           generate_release_notes: true

@@ -32,9 +32,71 @@ BATCH = 200
 PLACEHOLDER_KEYS = ("", "AGENT_KALITI_SHU_YERGA")
 
 
+def data_dir(cfg: dict) -> Path:
+    return Path(cfg["general"]["database"]).parent
+
+
+def key_path(cfg: dict) -> Path:
+    return data_dir(cfg) / "agent.key"
+
+
+def saved_key(cfg: dict) -> str:
+    """Ulanish kodi bilan olingan, faqat shu kompyuterga tegishli kalit."""
+    try:
+        return key_path(cfg).read_text(encoding="ascii").strip()
+    except OSError:
+        return ""
+
+
+def agent_key(cfg: dict) -> str:
+    """Avval kompyuterning o'z kaliti, bo'lmasa config.yaml dagi eski umumiy kalit."""
+    own = saved_key(cfg)
+    if own:
+        return own
+    key = str((cfg.get("web") or {}).get("agent_key") or "")
+    return "" if key in PLACEHOLDER_KEYS else key
+
+
 def configured(cfg: dict) -> bool:
     w = cfg.get("web") or {}
-    return bool(w.get("enabled")) and bool(w.get("url")) and str(w.get("agent_key", "")) not in PLACEHOLDER_KEYS
+    return bool(w.get("enabled")) and bool(w.get("url")) and bool(agent_key(cfg))
+
+
+def _context(url: str, ca_file: str | None):
+    if not url.startswith("https"):
+        return None
+    ctx = tls_context()
+    if ca_file:
+        ctx.load_verify_locations(ca_file)   # o'zi imzolagan sertifikat
+    return ctx
+
+
+def enroll(cfg: dict, code: str, url: str | None = None) -> dict:
+    """Paneldagi ulanish kodi bilan kompyuterni serverga ulaydi va olingan kalitni saqlaydi."""
+    w = cfg.get("web") or {}
+    base = str(url or w.get("url") or "").rstrip("/")
+    if not base:
+        raise RuntimeError("Server manzili yo'q: --url https://... ni bering yoki config.yaml da web.url ni yozing")
+    body = {"code": code, "agent": {
+        "id": agent_id(data_dir(cfg)), "host": platform.node(), "user": current_user(),
+        "os": f"{platform.system()} {platform.release()}".strip(), "version": __version__}}
+    req = urllib.request.Request(base + "/api/agent/enroll", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20, context=_context(base, w.get("ca_file") or None)) as r:
+            res = json.load(r)
+    except urllib.error.HTTPError as exc:
+        try:
+            msg = json.load(exc).get("error")
+        except Exception:
+            msg = None
+        raise RuntimeError(msg or f"server {exc.code}") from None
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Serverga ulanib bo'lmadi ({base}): {exc.reason}") from None
+    path = key_path(cfg)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(res["key"], encoding="ascii")
+    return {"group": res.get("group"), "agent_id": res.get("agent_id"), "url": base}
 
 
 def agent_id(data_dir: Path) -> str:
@@ -56,7 +118,7 @@ class HubClient:
     def __init__(self, cfg: dict, store, on_approve=None):
         w = cfg["web"]
         self.url = str(w["url"]).rstrip("/") + "/api/agent/sync"
-        self.key = str(w["agent_key"])
+        self.key = agent_key(cfg)
         self.interval = float(w.get("sync_seconds", 5))
         self.ca_file = w.get("ca_file") or None
         self.store = store
@@ -82,12 +144,7 @@ class HubClient:
 
     # --- server bilan almashinuv ---
     def _context(self):
-        if not self.url.startswith("https"):
-            return None
-        ctx = tls_context()
-        if self.ca_file:
-            ctx.load_verify_locations(self.ca_file)   # o'zi imzolagan sertifikat
-        return ctx
+        return _context(self.url, self.ca_file)
 
     def _post(self, body: dict) -> dict:
         req = urllib.request.Request(

@@ -1,5 +1,6 @@
 # DeviceGuard'ni o'chirish. -RemoveData berilsa baza, loglar va config ham o'chiriladi.
-param([switch]$RemoveData)
+# -KeepFiles: dastur fayllarini o'chirmaydi (Setup.exe o'chiruvchisi o'zi o'chiradi)
+param([switch]$RemoveData, [switch]$KeepFiles)
 $ErrorActionPreference = "Stop"
 
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -15,7 +16,7 @@ if (Get-ScheduledTask -TaskName DeviceGuard -ErrorAction SilentlyContinue) {
 }
 Get-Process deviceguard -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
-Remove-Item -Recurse -Force $Install -ErrorAction SilentlyContinue
+if (-not $KeepFiles) { Remove-Item -Recurse -Force $Install -ErrorAction SilentlyContinue }
 
 $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
 $newPath = ($machinePath -split ";" | Where-Object { $_ -and $_ -ne $Install }) -join ";"
