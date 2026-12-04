@@ -62,6 +62,22 @@ a{color:var(--accent)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16.5px;letter-spacing:-.01em}
 .logo .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:grid;place-items:center;color:#fff}
 @media (max-width:860px){#login{grid-template-columns:1fr}#login .hero{display:none}}
+/* qishki fon: CSS bilan yog'ayotgan qor (tashqi rasm yo'q) */
+:root{--bg:#eef4fa;--snow:rgba(148,190,226,.75)}
+:root[data-theme=dark]{--bg:#0a1220;--snow:rgba(255,255,255,.55)}
+body{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 85%,#7fb3e0) 0,var(--bg) 420px) fixed var(--bg)}
+.snow,#login .hero::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background-image:radial-gradient(3px 3px at 20px 30px,var(--snow) 50%,transparent 52%),radial-gradient(2px 2px at 70px 140px,var(--snow) 50%,transparent 52%),radial-gradient(4px 4px at 150px 60px,var(--snow) 50%,transparent 52%),radial-gradient(2px 2px at 190px 190px,var(--snow) 50%,transparent 52%),radial-gradient(3px 3px at 110px 200px,var(--snow) 50%,transparent 52%),radial-gradient(2px 2px at 40px 100px,var(--snow) 50%,transparent 52%),radial-gradient(5px 5px at 60px 40px,var(--snow) 50%,transparent 52%),radial-gradient(3px 3px at 250px 120px,var(--snow) 50%,transparent 52%),radial-gradient(4px 4px at 160px 270px,var(--snow) 50%,transparent 52%),radial-gradient(3px 3px at 300px 300px,var(--snow) 50%,transparent 52%),radial-gradient(6px 6px at 20px 220px,var(--snow) 50%,transparent 52%);
+  background-size:220px 220px,220px 220px,220px 220px,220px 220px,220px 220px,220px 220px,330px 330px,330px 330px,330px 330px,330px 330px,330px 330px;
+  animation:snow 30s linear infinite;opacity:.8}
+@keyframes snow{from{background-position:0 0}to{background-position:40px 660px,40px 660px,40px 660px,40px 660px,40px 660px,40px 660px,-30px 660px,-30px 660px,-30px 660px,-30px 660px,-30px 660px}}
+#login .hero{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(165deg,#0b2545 0,#13406f 45%,#2b6cb0 80%,#7fb8e6 100%)}
+#login .hero::before{position:absolute;z-index:-1;--snow:rgba(255,255,255,.85);animation-duration:22s;opacity:1}
+#login .hero::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-60px;height:170px;z-index:-1;
+  background:radial-gradient(60% 100% at 30% 100%,#f8fbff 60%,transparent 61%),radial-gradient(55% 90% at 80% 100%,#e3eef9 60%,transparent 61%)}
+#login .hero small{color:#13406f;opacity:.8!important}
+@media (prefers-reduced-motion:reduce){.snow,#login .hero::before{animation:none}}
+
 
 /* karkas */
 .shell{display:grid;grid-template-columns:var(--side) 1fr;min-height:100vh}
@@ -195,9 +211,10 @@ td.wrap{white-space:normal;min-width:200px}
 .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:16px}
 .grp header .gname{font-size:15.5px;font-weight:650;margin:0}
 .grp .meta{color:var(--muted);font-size:12.5px}
-.codebox{display:flex;align-items:center;gap:12px;background:var(--accent-soft);border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);border-radius:12px;padding:12px 14px;margin-top:10px}
+.codebox{display:flex;flex-direction:column;align-items:stretch;gap:10px;background:var(--accent-soft);border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);border-radius:12px;padding:12px 14px;margin-top:10px}
 .codebox .code{font:700 24px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;color:var(--accent);white-space:nowrap}
-.codebox{flex-wrap:wrap}
+.codebox .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grp header{flex-wrap:wrap;row-gap:6px}
 a.btn{text-decoration:none;color:inherit}
 .codebox .left{flex:1;min-width:0}
 .codebox small{display:block;color:var(--muted);margin-top:3px}
@@ -238,6 +255,7 @@ a.btn{text-decoration:none;color:inherit}
 </style>
 </head>
 <body>
+<div class="snow" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6Z"/></symbol>
  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
@@ -896,10 +914,11 @@ function renderGroups(){
     const codes = g.codes.map(c => h("div",{class:"codebox"},
       h("div",{class:"left"}, h("div",{class:"code"},c.code),
         h("small",{},"Yana "+left(c.expires)+" amal qiladi · "+c.uses+" ta kompyuter ulandi")),
+      h("div",{class:"acts"},
       h("button",{class:"btn icon",title:"Kodni nusxalash","aria-label":"Kodni nusxalash",onclick:()=>copy(c.code)},svg("i-copy")),
       h("button",{class:"btn",title:"Kod yozilgan o'rnatuvchini yuklab olish havolasi",onclick:()=>copy(dlink(c.code))},"Windows havolasi"),
       h("button",{class:"btn",title:"Linux terminalida ishga tushiriladigan buyruq (Ubuntu, Debian)",onclick:()=>copy(linuxCmd(c.code))},"Linux buyrug'i"),
-      h("button",{class:"btn bad",onclick:()=>revoke(c.code)},"Bekor qilish")));
+      h("button",{class:"btn bad",onclick:()=>revoke(c.code)},"Bekor qilish"))));
     return h("div",{class:"card grp"},
       h("header",{}, h("div",{}, h("div",{class:"gname"},g.name),
           h("div",{class:"meta"}, g.computers+" ta kompyuter", isOwner() && !g.mine ? " · egasi: "+g.owner_name : "")),
