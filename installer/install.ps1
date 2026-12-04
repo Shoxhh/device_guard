@@ -17,7 +17,7 @@ param(
     [string]$AgentKey,
     [string]$BotToken,
     [string]$ChatId,
-    [ValidateSet("log_only", "alert", "block")][string]$Mode = "alert",
+    [ValidateSet("log_only", "alert", "block")][string]$Mode = "block",
     [string]$ConfigFile,
     [switch]$NoLearn
 )
@@ -79,7 +79,7 @@ if ($ConfigFile) {
 } elseif (Test-Path $besideCfg) {
     Copy-Item $besideCfg $Cfg -Force
     Write-Host "  o'rnatuvchi yonidagi config.yaml dan olindi"
-} elseif ((Test-Path $Cfg) -and -not $BotToken -and -not $ServerUrl) {
+} elseif ((Test-Path $Cfg) -and -not $BotToken -and -not $ServerUrl -and -not (Test-Path (Join-Path $Here "kalit.txt"))) {
     Write-Host "  mavjud config saqlandi"
 } else {
     # Kalit: -AgentKey yoki o'rnatuvchi yonidagi kalit.txt (ochiq zip'ga kalit qo'yilmaydi)
