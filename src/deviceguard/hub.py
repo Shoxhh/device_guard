@@ -8,6 +8,7 @@ Server faqat agent so'rovlariga javob beradi, kompyuterga o'zi ulanmaydi (NAT/fi
 from __future__ import annotations
 
 import json
+import os
 import logging
 import platform
 import threading
@@ -95,7 +96,12 @@ def enroll(cfg: dict, code: str, url: str | None = None) -> dict:
         raise RuntimeError(f"Serverga ulanib bo'lmadi ({base}): {exc.reason}") from None
     path = key_path(cfg)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(res["key"], encoding="ascii")
+    # faqat egasi (Linux'da root) o'qiy oladi; Windows'da papka ruxsatlari install.ps1 da
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write(res["key"])
+    if os.name == "posix":
+        os.chmod(path, 0o600)
     return {"group": res.get("group"), "agent_id": res.get("agent_id"), "url": base}
 
 
@@ -129,6 +135,7 @@ class HubClient:
         self.online = False
         store.db.executescript(OUTBOX_SCHEMA)
         store.listeners.append(self.push)
+        store.file_listeners.append(self.push_file)
 
     # --- navbat ---
     def push(self, entry: dict) -> None:
@@ -137,6 +144,10 @@ class HubClient:
         with self.store._lock, self.store.db:
             self.store.db.execute("INSERT INTO hub_outbox (payload) VALUES (?)",
                                   (json.dumps(body, ensure_ascii=False),))
+
+    def push_file(self, entry: dict) -> None:
+        """Fleshkadagi fayl faoliyati (yozildi, nusxalandi, o'chirildi) ham panel hisobotiga boradi."""
+        self.push({**entry, "_file": True})
 
     def pending(self) -> int:
         with self.store._lock:
@@ -163,13 +174,15 @@ class HubClient:
                 "SELECT id, payload FROM hub_outbox ORDER BY id LIMIT ?", (BATCH,)).fetchall()
         with self.store._lock:
             wl = self.store.db.execute("SELECT COUNT(*) FROM whitelist").fetchone()[0]
+        payloads = [json.loads(r["payload"]) for r in rows]
         body = {
             "agent": {
                 "id": self.id, "host": self.store.host, "user": current_user(),
                 "os": f"{platform.system()} {platform.release()}".strip(),
                 "version": __version__, "mode": self.mode, "whitelist": wl,
             },
-            "events": [json.loads(r["payload"]) for r in rows],
+            "events": [p for p in payloads if not p.get("_file")],
+            "files": [p for p in payloads if p.get("_file")],
             "acks": list(self.acks),
         }
         resp = self._post(body)

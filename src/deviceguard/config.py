@@ -14,6 +14,10 @@ if sys.platform == "win32":
     DATA_DIR = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "DeviceGuard"
 else:
     DATA_DIR = Path.home() / ".local" / "share" / "deviceguard"
+# Linux xizmati (install.sh): /var/lib/deviceguard, config /etc/deviceguard/config.yaml
+if os.environ.get("DEVICEGUARD_DATA_DIR"):
+    DATA_DIR = Path(os.environ["DEVICEGUARD_DATA_DIR"])
+SYSTEM_CONFIG = Path("/etc/deviceguard/config.yaml")
 
 DEFAULTS = {
     "general": {
@@ -65,6 +69,7 @@ DEFAULTS = {
 
 CANDIDATES = [
     Path("config") / "config.yaml",
+    *([SYSTEM_CONFIG] if sys.platform != "win32" else []),
     DATA_DIR / "config.yaml",
 ]
 

@@ -54,9 +54,19 @@ def default_host_paths() -> list:
         users = Path(os.environ.get("SystemDrive", "C:") + "\\") / "Users"
         homes = [h for h in users.iterdir() if h.is_dir() and h.name.lower() not in SKIP_PROFILES] \
             if users.is_dir() else []
+    elif hasattr(os, "geteuid") and os.geteuid() == 0:     # Linux xizmati root nomidan: barcha /home/* lar
+        homes = sorted(h for h in Path("/home").iterdir() if h.is_dir()) if Path("/home").is_dir() else []
     else:
         homes = [Path.home()]
     return [str(h / f) for h in homes for f in USER_FOLDERS if (h / f).is_dir()]
+
+
+def is_trash(path: Optional[str]) -> bool:
+    """Linux (.Trash-1000, .Trashes) va Windows ($RECYCLE.BIN) savat papkalari."""
+    if not path:
+        return False
+    parts = [x.lower() for x in str(path).replace("\\", "/").split("/")]
+    return any(x.startswith(".trash") or x == "$recycle.bin" for x in parts)
 
 
 class FileIndex:
@@ -221,11 +231,18 @@ class Auditor:
         sess = self._session_for(path)
         if sess is None:
             return
+        if is_trash(path):                              # savat ichidagi xizmat fayllari (.trashinfo) hisobotga kirmaydi
+            return
         if kind == "deleted":
             with self._lock:
                 self._pending.pop(path, None)
             sess.index.remove(path)
             self._record(sess, "USB_DELETED", path)
+        elif kind == "moved" and is_trash(dest):        # fayl menejerida "o'chirish" = savatga ko'chirish
+            with self._lock:
+                self._pending.pop(path, None)
+            sess.index.remove(path)
+            self._record(sess, "USB_DELETED", path, dest)
         elif kind == "moved":
             sess.index.remove(path)
             self._record(sess, "USB_RENAMED", path, dest)

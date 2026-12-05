@@ -7,6 +7,7 @@ API:
   POST /api/agent/enroll    agent: {code, agent} -> shu kompyuterning alohida kaliti (ulanish kodi bilan)
   POST /api/agent/check     o'rnatuvchi: {code} -> kod to'g'rimi, qaysi guruh (kod sarflanmaydi)
   GET  /download/windows?code=..  Setup.exe (fayl nomiga ulanish kodi qo'shiladi, o'rnatuvchi uni o'zi o'qiydi)
+  GET  /download/linux            deviceguard-<versiya>-linux.tar.gz (ichida install.sh)
   POST /api/agent/sync      agent (Bearer kompyuter kaliti yoki eski umumiy agent_key): holat + hodisalar
   GET  /api/public          login sahifasi uchun: ro'yxatdan o'tish yoqilganmi
   POST /api/register        {user, password}  yangi admin (o'z guruhlari va kompyuterlarini ko'radi)
@@ -28,6 +29,8 @@ Boshqa adminlar: /api/register orqali, faqat o'z guruhlaridagi kompyuterlarni ko
 from __future__ import annotations
 
 import base64
+import csv
+import io
 import hashlib
 import hmac
 import json
@@ -82,6 +85,18 @@ CREATE TABLE IF NOT EXISTS groups (
     id INTEGER PRIMARY KEY, owner INTEGER NOT NULL,          -- 0 = bosh admin, aks holda admins.id
     name TEXT NOT NULL, created TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS files (
+    id INTEGER PRIMARY KEY, uid TEXT UNIQUE, agent_id TEXT NOT NULL, ts TEXT, received TEXT NOT NULL,
+    session INTEGER, action TEXT, path TEXT, dest_path TEXT, size INTEGER, sha256 TEXT,
+    vid TEXT, pid TEXT, serial TEXT, name TEXT, username TEXT
+);
+CREATE INDEX IF NOT EXISTS files_received ON files(received);
+CREATE INDEX IF NOT EXISTS files_agent ON files(agent_id, id);
+CREATE TABLE IF NOT EXISTS audit (
+    id INTEGER PRIMARY KEY, ts TEXT NOT NULL, admin_id INTEGER,   -- admin_id: 0 bosh admin, NULL tizim/noma'lum
+    admin TEXT, action TEXT NOT NULL, target TEXT, detail TEXT, ip TEXT
+);
+CREATE INDEX IF NOT EXISTS audit_ts ON audit(ts);
 CREATE TABLE IF NOT EXISTS enroll_codes (
     code TEXT PRIMARY KEY, group_id INTEGER NOT NULL, created_by TEXT, created TEXT NOT NULL,
     expires TEXT NOT NULL, uses INTEGER NOT NULL DEFAULT 0
@@ -92,6 +107,8 @@ ADMIN_COLUMNS = {"phone": "TEXT", "tg_chat": "TEXT"}
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"     # 0/O, 1/I/L kabi chalkash belgilarsiz
 CODE_MINUTES = (15, 60, 240, 1440)
 DEFAULT_GROUP = "Asosiy guruh"
+REPORT_LIMIT = 5000
+CSV_KINDS = ("events", "files", "computers", "audit")
 
 
 class Who(NamedTuple):
@@ -119,6 +136,7 @@ def pretty_code(code: str) -> str:
     return code[:4] + "-" + code[4:]
 DOWNLOAD_URL = "https://github.com/Shoxhh/device_guard/releases/latest"
 SETUP_GLOB = "DeviceGuard-Setup-*.exe"
+LINUX_GLOB = "deviceguard-*-linux.tar.gz"
 DECIDED = {"ADMIN_APPROVED": "APPROVED", "ADMIN_DENIED": "DENIED"}
 MAX_BODY = 4 * 1024 * 1024
 SESSION_HOURS = 12
@@ -192,6 +210,15 @@ class Hub:
             for e in (body.get("events") or [])[:1000]:
                 if isinstance(e, dict):
                     self._event(aid, e, now)
+            for f in (body.get("files") or [])[:1000]:
+                if isinstance(f, dict):
+                    self.db.execute(
+                        "INSERT OR IGNORE INTO files (uid, agent_id, ts, received, session, action, path, dest_path, "
+                        "size, sha256, vid, pid, serial, name, username) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (_s(f.get("uid")) or secrets.token_hex(16), aid, _s(f.get("timestamp")) or now, now,
+                         _int(f.get("session")), _s(f.get("action")), _s(f.get("path")), _s(f.get("dest_path")),
+                         _int(f.get("size")), _s(f.get("sha256")), _s(f.get("vid")), _s(f.get("pid")),
+                         _s(f.get("serial")), _s(f.get("name")), _s(f.get("user"))))
             for ack in (body.get("acks") or [])[:1000]:
                 if isinstance(ack, dict):
                     self._ack(aid, ack, now)
@@ -286,7 +313,7 @@ class Hub:
     def forget(self, aid: str) -> bool:
         with self.lock, self.db:
             n = self.db.execute("DELETE FROM agents WHERE id=?", (aid,)).rowcount
-            for table in ("events", "approvals", "commands"):
+            for table in ("events", "approvals", "commands", "files"):
                 self.db.execute(f"DELETE FROM {table} WHERE agent_id=?", (aid,))
         return n == 1
 
@@ -410,7 +437,7 @@ class Hub:
         now = utcnow()
         key = "dgk_" + secrets.token_urlsafe(32)
         with self.lock, self.db:
-            row = self.db.execute("SELECT c.group_id, g.name FROM enroll_codes c JOIN groups g ON g.id=c.group_id "
+            row = self.db.execute("SELECT c.group_id, c.created_by, g.name, g.owner FROM enroll_codes c JOIN groups g ON g.id=c.group_id "
                                   "WHERE c.code=? AND c.expires>?", (code, now)).fetchone()
             if row is None:
                 raise PermissionError("Ulanish kodi noto'g'ri yoki muddati tugagan")
@@ -423,6 +450,8 @@ class Hub:
                 (aid, _s(agent.get("host")), _s(agent.get("user")), _s(agent.get("os")), _s(agent.get("version")),
                  ip, now, now, row["group_id"], key_hash(key), now))
             self.db.execute("UPDATE enroll_codes SET uses=uses+1 WHERE code=?", (code,))
+        self.audit(None, "enroll", _s(agent.get("host")) or aid,
+                   f"{row['name']} (kod {pretty_code(code)}, {row['created_by'] or ''})", ip, admin_id=row["owner"])
         log.info("Kompyuter ulandi: %s (%s) -> guruh %r", agent.get("host"), ip, row["name"])
         return {"ok": True, "key": key, "agent_id": aid, "group": row["name"]}
 
@@ -602,6 +631,111 @@ class Hub:
         return {"agent": a, "devices": devices, "events": events}
 
 
+    # --- adminlar amallari jurnali ---
+    def audit(self, who: "Who | None", action: str, target: str = "", detail: str = "", ip: str = "",
+              admin_id: int | None = None) -> None:
+        if who is not None:
+            admin_id = who.id
+        with self.lock, self.db:
+            self.db.execute("INSERT INTO audit (ts, admin_id, admin, action, target, detail, ip) VALUES (?,?,?,?,?,?,?)",
+                            (utcnow(), admin_id, who.user if who else None, action, (target or "")[:200],
+                             (detail or "")[:500], ip or None))
+
+    def host(self, aid: str) -> str:
+        with self.lock:
+            row = self.db.execute("SELECT host FROM agents WHERE id=?", (aid,)).fetchone()
+        return (row["host"] if row else None) or aid
+
+    def group_name(self, gid) -> str:
+        with self.lock:
+            row = self.db.execute("SELECT name FROM groups WHERE id=?", (_int(gid),)).fetchone()
+        return row["name"] if row else str(gid)
+
+    # --- hisobot ---
+    @staticmethod
+    def _period(start: str | None, end: str | None) -> tuple[str, str]:
+        def parse(v, default):
+            if not v:
+                return default
+            try:
+                d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+            except ValueError:
+                raise ValueError("sana noto'g'ri") from None
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=timezone.utc)
+            return d.astimezone(timezone.utc)
+        now = datetime.now(timezone.utc)
+        e = parse(end, now + timedelta(minutes=1))
+        b = parse(start, e - timedelta(days=7))
+        if b > e:
+            b, e = e, b
+        return b.isoformat(timespec="seconds"), e.isoformat(timespec="seconds")
+
+    def report(self, who: Who, start: str | None = None, end: str | None = None, group=None,
+               agent: str | None = None, limit: int = REPORT_LIMIT) -> dict:
+        b, e = self._period(start, end)
+        where, sp = self.scope(who)
+        cond, params = [where], list(sp)
+        if group not in (None, ""):
+            self._group(who, group)                      # boshqa adminning guruhi -> LookupError
+            cond.append("a.group_id=?")
+            params.append(int(group))
+        if agent:
+            cond.append("a.id=?")
+            params.append(str(agent))
+        w = " AND ".join(cond)
+        bad = "e.severity IN ('HIGH','CRITICAL') AND e.event!='DEVICE_DISCONNECTED'"
+        blocked = "e.action LIKE '%BLOCKED%' AND e.action NOT LIKE '%BLOCK_FAILED%'"
+        with self.lock:
+            computers = [dict(r) for r in self.db.execute(
+                "SELECT a.id, a.host, a.username, a.os, a.mode, a.last_seen, g.name AS group_name, "
+                "COUNT(e.id) AS events, "
+                f"COALESCE(SUM(e.event='DEVICE_CONNECTED'),0) AS connected, COALESCE(SUM({bad}),0) AS unknown, "
+                f"COALESCE(SUM({blocked}),0) AS blocked, "
+                "COALESCE(SUM(e.event='ADMIN_APPROVED'),0) AS approved, COALESCE(SUM(e.event='ADMIN_DENIED'),0) AS denied "
+                "FROM agents a LEFT JOIN groups g ON g.id=a.group_id "
+                "LEFT JOIN events e ON e.agent_id=a.id AND e.received>=? AND e.received<? "
+                f"WHERE {w} GROUP BY a.id ORDER BY a.host COLLATE NOCASE", (b, e, *params))]
+            devices = [dict(r) for r in self.db.execute(
+                "SELECT e.vid, e.pid, MAX(e.name) AS name, MAX(e.class) AS class, COUNT(*) AS n, "
+                f"COUNT(DISTINCT e.agent_id) AS computers, SUM({blocked}) AS blocked, MAX(e.severity) AS severity "
+                "FROM events e JOIN agents a ON a.id=e.agent_id "
+                f"WHERE e.received>=? AND e.received<? AND e.event!='DEVICE_DISCONNECTED' AND {bad} AND {w} "
+                "GROUP BY e.vid, e.pid ORDER BY n DESC LIMIT 20", (b, e, *params))]
+            events = [dict(r) for r in self.db.execute(
+                "SELECT e.id, e.ts, e.received, e.event, e.username, e.vid, e.pid, e.serial, e.name, e.class, "
+                "e.status, e.severity, e.action, e.reason, a.host, g.name AS group_name "
+                "FROM events e JOIN agents a ON a.id=e.agent_id LEFT JOIN groups g ON g.id=a.group_id "
+                f"WHERE e.received>=? AND e.received<? AND {w} ORDER BY e.id DESC LIMIT ?",
+                (b, e, *params, limit + 1))]
+            files = [dict(r) for r in self.db.execute(
+                "SELECT f.id, f.ts, f.action, f.path, f.dest_path, f.size, f.sha256, f.vid, f.pid, f.serial, f.name, "
+                "f.username, a.host, g.name AS group_name "
+                "FROM files f JOIN agents a ON a.id=f.agent_id LEFT JOIN groups g ON g.id=a.group_id "
+                f"WHERE f.received>=? AND f.received<? AND {w} ORDER BY f.received DESC, f.id DESC LIMIT ?",
+                (b, e, *params, limit + 1))]
+            acond, aparams = ["ts>=?", "ts<?"], [b, e]
+            if not who.owner:
+                acond.append("admin_id=?")
+                aparams.append(who.id)
+            audit = [dict(r) for r in self.db.execute(
+                f"SELECT id, ts, admin, action, target, detail, ip FROM audit WHERE {' AND '.join(acond)} "
+                "ORDER BY id DESC LIMIT ?", (*aparams, limit + 1))]
+        if group not in (None, "") or agent:            # filtr bo'lsa jurnaldan faqat shu kompyuterlar
+            hosts = {c["host"] for c in computers}
+            audit = [r for r in audit if r["target"] in hosts or r["action"] in ("login", "logout")]
+        totals = {k: sum(c[k] for c in computers)
+                  for k in ("events", "connected", "unknown", "blocked", "approved", "denied")}
+        totals["computers"] = len(computers)
+        totals["files"] = len(files[:limit])
+        totals["to_usb"] = sum(1 for f in files if f["action"] in ("COPIED_TO_USB", "USB_CREATED"))
+        totals["from_usb"] = sum(1 for f in files if f["action"] == "COPIED_TO_HOST")
+        totals["active"] = sum(1 for c in computers if c["events"])
+        return {"from": b, "to": e, "totals": totals, "computers": computers, "devices": devices,
+                "events": events[:limit], "events_truncated": len(events) > limit,
+                "files": files[:limit], "files_truncated": len(files) > limit,
+                "audit": audit[:limit], "audit_truncated": len(audit) > limit}
+
 def _s(v) -> str | None:
     if v is None:
         return None
@@ -613,6 +747,63 @@ def _int(v) -> int | None:
         return int(v)
     except (TypeError, ValueError):
         return None
+
+
+CSV_COLUMNS = {
+    "events": [("ts", "Vaqt"), ("host", "Kompyuter"), ("group_name", "Guruh"), ("event", "Hodisa"),
+               ("name", "Qurilma"), ("vid", "VID"), ("pid", "PID"), ("serial", "Serial"), ("class", "Klass"),
+               ("severity", "Xavf"), ("action", "Natija"), ("username", "Foydalanuvchi"), ("reason", "Sabab")],
+    "computers": [("host", "Kompyuter"), ("group_name", "Guruh"), ("username", "Foydalanuvchi"), ("os", "OT"),
+                  ("mode", "Rejim"), ("events", "Hodisalar"), ("connected", "Ulanishlar"), ("unknown", "Begona"),
+                  ("blocked", "Bloklangan"), ("approved", "Ruxsat berilgan"), ("denied", "Rad etilgan"),
+                  ("last_seen", "Oxirgi aloqa")],
+    "files": [("ts", "Vaqt"), ("host", "Kompyuter"), ("group_name", "Guruh"), ("username", "Foydalanuvchi"),
+              ("name", "Qurilma"), ("vid", "VID"), ("pid", "PID"), ("serial", "Serial"), ("action", "Amal"),
+              ("path", "Fayl"), ("dest_path", "Qayerga"), ("size", "Hajmi (bayt)"), ("sha256", "SHA-256")],
+    "audit": [("ts", "Vaqt"), ("admin", "Admin"), ("action", "Amal"), ("target", "Obyekt"), ("detail", "Tafsilot"),
+              ("ip", "IP")],
+}
+
+
+def _cell(v) -> str:
+    """Excel formula in'ektsiyasiga qarshi: =, +, -, @ bilan boshlangan matn oldiga ' qo'yiladi."""
+    if v is None:
+        return ""
+    t = str(v)
+    if not isinstance(v, (int, float)) and t[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        t = "'" + t
+    return t
+
+
+CSV_LABELS = {
+    "event": {"DEVICE_CONNECTED": "Ulandi", "DEVICE_DISCONNECTED": "Uzildi", "DEVICE_PRESENT": "Ulangan (ishga tushganda)",
+              "ADMIN_APPROVED": "Admin ruxsat berdi", "ADMIN_DENIED": "Admin rad etdi"},
+    "severity": {"INFO": "xavfsiz", "HIGH": "begona", "CRITICAL": "kritik"},
+    "files.action": {"USB_CREATED": "Fleshkaga yozildi", "USB_MODIFIED": "Fleshkada o'zgartirildi",
+                     "USB_DELETED": "Fleshkadan o'chirildi", "USB_RENAMED": "Nomi o'zgartirildi",
+                     "COPIED_TO_HOST": "Fleshkadan kompyuterga nusxalandi",
+                     "COPIED_TO_USB": "Kompyuterdan fleshkaga nusxalandi"},
+    "audit.action": {"login": "Panelga kirdi", "logout": "Chiqdi", "login_failed": "Kirish rad etildi",
+                     "register": "Ro'yxatdan o'tdi", "decide_a": "Qurilmaga ruxsat berdi",
+                     "decide_w": "Ruxsat + fayl kuzatuvi", "decide_d": "Qurilmani rad etdi",
+                     "forget": "Kompyuterni o'chirdi", "group_create": "Guruh yaratdi",
+                     "group_rename": "Guruh nomini o'zgartirdi", "group_delete": "Guruhni o'chirdi",
+                     "move": "Kompyuterni ko'chirdi", "code_new": "Ulanish kodi oldi", "code_revoke": "Kodni bekor qildi",
+                     "enroll": "Kompyuter ulandi", "account": "Login/parolni o'zgartirdi",
+                     "admin_update": "Adminni o'zgartirdi", "tg_link": "Telegramni uladi",
+                     "tg_reset": "Telegram orqali tikladi", "report": "Hisobot yuklab oldi"},
+}
+
+
+def to_csv(kind: str, rows: list[dict]) -> bytes:
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
+    cols = CSV_COLUMNS[kind]
+    w.writerow([title for _, title in cols])
+    for r in rows:
+        w.writerow([_cell((CSV_LABELS.get(f"{kind}.{k}") or CSV_LABELS.get(k) or {}).get(r.get(k), r.get(k)))
+                    for k, _ in cols])
+    return ("\ufeff" + buf.getvalue()).encode("utf-8")    # BOM: Excel o'zbekcha harflarni to'g'ri ochadi
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -677,9 +868,12 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path == "/api/public":
             return self._json(200, {"registration": self.app.registration, "version": __version__,
                                     "telegram": self.app.tg is not None,
-                                    "download": "local" if self.app.setup_file() else "external"})
+                                    "download": "local" if self.app.setup_file() else "external",
+                                    "download_linux": "local" if self.app.setup_file(LINUX_GLOB) else "external"})
         if url.path == "/download/windows":
             return self._download(url)
+        if url.path == "/download/linux":
+            return self._download_linux()
         if url.path == "/api/tg/status":
             if self.app.tg is None:
                 return self._json(404, {"error": "Telegram bot sozlanmagan"})
@@ -700,6 +894,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(200, data) if data else self._json(404, {"error": "kompyuter topilmadi"})
         if url.path == "/api/groups":
             return self._json(200, {"groups": self.app.hub.groups(admin)})
+        if url.path in ("/api/report", "/api/report.csv"):
+            return self._report(url, admin)
         if url.path == "/api/me":
             phone = self.app.hub.admin_phone(admin.id)
             from .tgauth import mask_phone
@@ -736,6 +932,7 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json(401, {"error": "kirish kerak"})
             body = self._body()
             if path == "/api/logout":
+                self.app.hub.audit(admin, "logout", "", "", self._ip())
                 self.app.end_session(self.headers.get("Cookie") or "")
                 return self._json(200, {"ok": True}, {"Set-Cookie": self.app.cookie("", 0)})
             hub = self.app.hub
@@ -744,31 +941,52 @@ class _Handler(BaseHTTPRequestHandler):
                 if not hub.visible(admin, aid):
                     raise LookupError("kompyuter topilmadi")
                 state = hub.decide(aid, str(body.get("token")), str(body.get("kind")), admin.user)
+                if state == "sent":
+                    dev = hub.db.execute("SELECT name, vid, pid FROM approvals WHERE agent_id=? AND token=?",
+                                         (aid, str(body.get("token")))).fetchone()
+                    hub.audit(admin, "decide_" + str(body.get("kind")), hub.host(aid),
+                              f"{dev['name'] or ''} {dev['vid'] or '?'}:{dev['pid'] or '?'}".strip() if dev else "",
+                              self._ip())
                 return self._json(200, {"ok": True, "state": state})
             if path == "/api/account":
                 return self._account(admin, body)
             if path == "/api/forget":
                 aid = str(body.get("agent"))
+                host = hub.host(aid)
                 ok = hub.visible(admin, aid) and hub.forget(aid)
+                if ok:
+                    hub.audit(admin, "forget", host, aid, self._ip())
                 log.info("Admin %s kompyuterni ro'yxatdan o'chirdi: %s", admin.user, aid)
                 return self._json(200 if ok else 404, {"ok": ok})
             if path == "/api/groups":
-                return self._json(200, {"ok": True, "id": hub.create_group(admin, body.get("name"))})
+                gid = hub.create_group(admin, body.get("name"))
+                hub.audit(admin, "group_create", hub.group_name(gid), "", self._ip())
+                return self._json(200, {"ok": True, "id": gid})
             if path == "/api/groups/rename":
+                old = hub.group_name(body.get("id"))
                 hub.rename_group(admin, body.get("id"), body.get("name"))
+                hub.audit(admin, "group_rename", old, f"-> {hub.group_name(body.get('id'))}", self._ip())
                 return self._json(200, {"ok": True})
             if path == "/api/groups/delete":
+                old = hub.group_name(body.get("id"))
                 hub.delete_group(admin, body.get("id"))
+                hub.audit(admin, "group_delete", old, "", self._ip())
                 return self._json(200, {"ok": True})
             if path == "/api/move":
                 hub.move_agent(admin, str(body.get("agent")), body.get("group"))
+                hub.audit(admin, "move", hub.host(str(body.get("agent"))), f"-> {hub.group_name(body.get('group'))}",
+                          self._ip())
                 return self._json(200, {"ok": True})
             if path == "/api/codes":
                 res = hub.new_code(admin, body.get("group"), body.get("minutes"))
+                hub.audit(admin, "code_new", res["group"], f"{res['code']}, {res['minutes']} daqiqa", self._ip())
                 log.info("Admin %s ulanish kodi yaratdi: guruh %r, %s daqiqa", admin.user, res["group"], res["minutes"])
                 return self._json(200, res)
             if path == "/api/codes/revoke":
-                return self._json(200, {"ok": hub.revoke_code(admin, str(body.get("code") or ""))})
+                ok = hub.revoke_code(admin, str(body.get("code") or ""))
+                if ok:
+                    hub.audit(admin, "code_revoke", "", str(body.get("code") or "")[:12], self._ip())
+                return self._json(200, {"ok": ok})
             if path == "/api/admins/update":
                 return self._admins_update(admin, body)
             if path == "/api/tg/link":
@@ -785,6 +1003,24 @@ class _Handler(BaseHTTPRequestHandler):
         except Exception:
             log.exception("so'rovni qayta ishlashda xato: %s", path)
             return self._json(500, {"error": "server xatosi"})
+
+    def _report(self, url, admin: Who):
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        try:
+            rep = self.app.hub.report(admin, q.get("from"), q.get("to"), q.get("group"), q.get("agent"))
+        except ValueError as exc:
+            return self._json(400, {"error": str(exc)})
+        except LookupError as exc:
+            return self._json(404, {"error": str(exc)})
+        if url.path == "/api/report":
+            return self._json(200, rep)
+        kind = q.get("kind") or "events"
+        if kind not in CSV_KINDS:
+            return self._json(400, {"error": "kind: " + " | ".join(CSV_KINDS)})
+        self.app.hub.audit(admin, "report", kind, f"{rep['from'][:10]} - {rep['to'][:10]}", self._ip())
+        name = f"deviceguard-{kind}-{rep['from'][:10]}_{rep['to'][:10]}.csv"
+        return self._send(200, to_csv(kind, rep[kind]), "text/csv; charset=utf-8",
+                          {"Content-Disposition": f'attachment; filename="{name}"'})
 
     def _agent_sync(self):
         auth = self.headers.get("Authorization") or ""
@@ -841,10 +1077,20 @@ class _Handler(BaseHTTPRequestHandler):
         if f is None:
             return self._send(302, b"", "text/plain", {"Location": self.app.download_url})
         name = f.stem + (f"_{pretty_code(code)}" if code else "") + ".exe"
-        size = f.stat().st_size
+        self._stream(f, name, "application/vnd.microsoft.portable-executable")
+        log.info("Setup.exe yuklab olindi (%s)%s", ip, " kod bilan" if code else "")
+
+    def _download_linux(self):
+        """Linux arxivi: kod install.sh ga --code bilan beriladi, fayl nomi o'zgarmaydi."""
+        f = self.app.setup_file(LINUX_GLOB)
+        if f is None:
+            return self._send(302, b"", "text/plain", {"Location": self.app.download_url})
+        self._stream(f, f.name, "application/gzip")
+
+    def _stream(self, f: Path, name: str, ctype: str) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "application/vnd.microsoft.portable-executable")
-        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(f.stat().st_size))
         self.send_header("Content-Disposition", f'attachment; filename="{name}"')
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -854,7 +1100,6 @@ class _Handler(BaseHTTPRequestHandler):
         with f.open("rb") as fh:
             while chunk := fh.read(256 * 1024):
                 self.wfile.write(chunk)
-        log.info("Setup.exe yuklab olindi (%s)%s", ip, " kod bilan" if code else "")
 
     def _tg(self):
         if self.app.tg is None:
@@ -913,6 +1158,7 @@ class _Handler(BaseHTTPRequestHandler):
                 raise PermissionError("Telegram raqami tasdiqlanmagan")
             who = self.app.reset_by_telegram(flow.admin_id, user, password)   # login band bo'lsa: 400, kod saqlanadi
             tg.consume(flow.token, "reset")
+            self.app.hub.audit(who, "tg_reset", who.user, "Telegram orqali", ip)
             log.info("Login/parol Telegram orqali tiklandi: %s (%s)", who.user, ip)
             token = self.app.new_session(who)
             return self._json(200, {"ok": True, "user": who.user},
@@ -925,6 +1171,7 @@ class _Handler(BaseHTTPRequestHandler):
             raise PermissionError("So'rov boshqa hisobga tegishli")
         self.app.hub.set_telegram(admin.id, flow.phone, flow.chat_id)
         from .tgauth import mask_phone
+        self.app.hub.audit(admin, "tg_link", admin.user, mask_phone(flow.phone), self._ip())
         log.info("Admin %s Telegramni uladi: %s", admin.user, mask_phone(flow.phone))
         return self._json(200, {"ok": True, "phone": mask_phone(flow.phone)})
 
@@ -953,6 +1200,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.app.login_failed("register:" + ip)          # spamga qarshi: 5 daqiqada ko'pi bilan 10 ta
         aid = self.app.hub.create_admin(user, hash_password(password), phone, chat)
         self.app.hub.update_admin(aid, last_login=True)
+        self.app.hub.audit(Who(aid, user), "register", user, "", ip)
         log.info("Yangi admin ro'yxatdan o'tdi: %s (%s)", user, ip)
         token = self.app.new_session(Who(aid, user))
         return self._json(200, {"ok": True, "user": user},
@@ -972,6 +1220,10 @@ class _Handler(BaseHTTPRequestHandler):
             password_hash=hash_password(validate_password(str(password))) if password else None)
         if disabled or password:
             self.app.end_sessions_of(aid)
+        changes = ([("bloklandi" if disabled else "blokdan chiqarildi")] if disabled is not None else []) + \
+            (["parol tiklandi"] if password else [])
+        row = self.app.hub.get_admin_row(aid)
+        self.app.hub.audit(admin, "admin_update", row["username"] if row else str(aid), ", ".join(changes), self._ip())
         log.info("Bosh admin %s adminni o'zgartirdi: id=%s disabled=%s parol=%s",
                  admin.user, aid, disabled, bool(password))
         return self._json(200, {"ok": True})
@@ -996,10 +1248,12 @@ class _Handler(BaseHTTPRequestHandler):
                 self.app.hub.update_admin(row["id"], last_login=True)
         if who is None:
             self.app.login_failed(ip)
+            self.app.hub.audit(None, "login_failed", user[:40], "", ip, admin_id=0)
             log.warning("Panelga kirish rad etildi: %r (%s)", user[:40], ip)
             time.sleep(1)
             return self._json(401, {"error": "Login yoki parol noto'g'ri"})
         token = self.app.new_session(who)
+        self.app.hub.audit(who, "login", "", "", ip)
         log.info("Admin panelga kirdi: %s (%s)", who.user, ip)
         return self._json(200, {"ok": True}, {"Set-Cookie": self.app.cookie(token, SESSION_HOURS * 3600)})
 
@@ -1022,6 +1276,8 @@ class _Handler(BaseHTTPRequestHandler):
             raise ValueError("Bu login band. Boshqasini tanlang")
         self.app.change_admin(new_user, new_password or None)   # ValueError -> 400
         token = self.app.new_session(Who(0, new_user))          # boshqa barcha sessiyalar yopildi
+        self.app.hub.audit(Who(0, new_user), "account", admin.user,
+                           ("login " + new_user if new_user != admin.user else "") + (" parol" if new_password else ""), ip)
         log.info("Admin login/paroli almashtirildi: %s -> %s (%s)", admin.user, new_user, ip)
         return self._json(200, {"ok": True, "user": new_user},
                           {"Set-Cookie": self.app.cookie(token, SESSION_HOURS * 3600)})
@@ -1040,6 +1296,8 @@ class _Handler(BaseHTTPRequestHandler):
                                   password_hash=hash_password(validate_password(new_password)) if new_password else None)
         self.app.end_sessions_of(admin.id)
         token = self.app.new_session(Who(admin.id, new_user))
+        self.app.hub.audit(Who(admin.id, new_user), "account", admin.user,
+                           ("login " + new_user if new_user != admin.user else "") + (" parol" if new_password else ""), ip)
         log.info("Admin login/paroli almashtirildi: %s -> %s (%s)", admin.user, new_user, ip)
         return self._json(200, {"ok": True, "user": new_user},
                           {"Set-Cookie": self.app.cookie(token, SESSION_HOURS * 3600)})
@@ -1153,10 +1411,10 @@ class WebServer:
         return (f"dg_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}"
                 + ("; Secure" if self.tls else ""))
 
-    def setup_file(self) -> Path | None:
-        """Papkadagi eng yangi Setup.exe (yo'q bo'lsa None: havola download_url ga yo'naltiriladi)."""
+    def setup_file(self, pattern: str = SETUP_GLOB) -> Path | None:
+        """Papkadagi eng yangi o'rnatuvchi (yo'q yoki bo'sh bo'lsa None: download_url ga yo'naltiriladi)."""
         try:
-            files = [f for f in self.downloads.glob(SETUP_GLOB) if f.is_file()]
+            files = [f for f in self.downloads.glob(pattern) if f.is_file() and f.stat().st_size > 0]
         except OSError:
             return None
         return max(files, key=lambda f: f.stat().st_mtime) if files else None

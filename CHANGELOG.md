@@ -4,7 +4,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](h
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-05
+
 ### Qo'shildi
+- **Panelda "Hisobotlar" bo'limi**: davr (bugun / 7 / 30 / 90 kun yoki sana), guruh va kompyuter bo'yicha filtr;
+  kompyuterlar bo'yicha jamlanma, eng ko'p uchragan begona qurilmalar, hodisalar, fleshkadagi fayl faoliyati va
+  adminlar amallari. Har bir jadval Excel uchun CSV (`/api/report.csv?kind=events|files|computers|audit`, `;` ajratgich,
+  UTF-8 BOM, formula in'ektsiyasidan himoyalangan) va "Chop etish / PDF"
+- **Adminlar amallari jurnali** (`audit` jadvali): kirish, muvaffaqiyatsiz kirish, ruxsat/rad, kod olish/bekor qilish,
+  guruh va kompyuter o'zgarishlari, parol almashtirish, kompyuter ulanishi, hisobot yuklab olish. Oddiy admin faqat
+  o'z amallarini, bosh admin hammasini ko'radi
+- **Fayl faoliyati serverga**: agent fleshkadagi fayl hodisalarini (yozildi, nusxalandi, o'chirildi; hajmi, SHA-256)
+  ham panelga yuboradi (`files` jadvali). Eski server bu maydonni e'tiborsiz qoldiradi. Savatga o'chirish
+  (.Trash, $RECYCLE.BIN) endi "o'chirildi" deb yoziladi; Linux xizmati (root) barcha /home/* papkalarini kuzatadi
+- **Linux agenti o'rnatuvchisi** (Ubuntu 22.04/24.04, Debian 12, Kali, Mint): `deviceguard-<versiya>-linux.tar.gz`,
+  `sudo ./deviceguard/install.sh --code XXXX-XXXX`. systemd xizmati, `/etc/deviceguard` va `/var/lib/deviceguard`
+  faqat root uchun (kalit 0600), boshlang'ich rejim `alert`. Kerak bo'lsa python3 va python3-venv ni o'zi o'rnatadi
+  (avval `apt-get update`; dnf/yum/zypper/pacman ham). Panelda kod yonida "Linux buyrug'i" tugmasi, `/download/linux`
 - **Paneldan yuklab olish havolasi**: "Ulanish kodi olish" kod yozilgan havolani nusxalaydi
   (`/download/windows?code=...`). Yuklangan fayl nomida kod bor (`DeviceGuard-Setup-0.4.0_XXXX-XXXX.exe`),
   o'rnatuvchi uni o'zi to'ldiradi. Fayl `server.downloads` papkasidan beriladi, bo'lmasa `server.download_url` ga yo'naltiriladi
