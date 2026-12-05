@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](h
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-05
+
 ### Qo'shildi
 - **Panelda "Hisobotlar" bo'limi**: davr (bugun / 7 / 30 / 90 kun yoki sana), guruh va kompyuter bo'yicha filtr;
   kompyuterlar bo'yicha jamlanma, eng ko'p uchragan begona qurilmalar, hodisalar, fleshkadagi fayl faoliyati va
