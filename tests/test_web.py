@@ -520,11 +520,11 @@ def test_forgot_is_rate_limited(env, tg):
     assert _req(cfg, "/api/tg/forgot", {"phone": "+998900000001"})[0] == 429
 
 
-def _raw(cfg, path):
+def _raw(cfg, path, cookie=None):
     """Yo'naltirishga ergashmaydigan GET: (status, headers, body)."""
     import http.client
     c = http.client.HTTPConnection("127.0.0.1", cfg["server"]["port"], timeout=5)
-    c.request("GET", path)
+    c.request("GET", path, headers={"Cookie": cookie} if cookie else {})
     r = c.getresponse()
     return r.status, dict(r.getheaders()), r.read()
 
@@ -578,3 +578,64 @@ def test_enrolled_key_is_private(env, tmp_path):
     mode = stat.S_IMODE(os.stat(hub_mod.key_path(acfg)).st_mode)
     if os.name == "posix":
         assert mode == 0o600
+
+
+def test_report_audit_and_csv(env):
+    cfg, srv, store, agent, _ = env
+    token = _alert(store)
+    agent.sync_once()
+    owner = _login(cfg)
+    assert _req(cfg, "/api/decide", {"agent": agent.id, "token": token, "kind": "d"}, cookie=owner)[0] == 200
+    _req(cfg, "/api/login", {"user": "admin", "password": "xato"})           # muvaffaqiyatsiz urinish ham yoziladi
+
+    code, rep, _ = _req(cfg, "/api/report", cookie=owner)
+    assert code == 200
+    assert rep["totals"]["computers"] == 1 and rep["totals"]["unknown"] >= 1
+    assert rep["devices"][0]["vid"] == "0951"
+    actions = [a["action"] for a in rep["audit"]]
+    assert {"login", "decide_d", "login_failed"} <= set(actions)
+    d = next(a for a in rep["audit"] if a["action"] == "decide_d")
+    assert d["admin"] == "admin" and d["target"] == store.host and "0951:1666" in d["detail"]
+
+    # sana oralig'i: kelajakdagi davrda hech narsa yo'q
+    code, rep2, _ = _req(cfg, "/api/report?from=2099-01-01&to=2099-01-02", cookie=owner)
+    assert code == 200 and rep2["totals"]["events"] == 0 and rep2["audit"] == []
+    assert _req(cfg, "/api/report?from=ertaga", cookie=owner)[0] == 400
+
+    status, headers, body = _raw(cfg, "/api/report.csv?kind=events", owner)
+    assert status == 200 and headers["Content-Type"].startswith("text/csv")
+    assert "attachment" in headers["Content-Disposition"]
+    text = body.decode("utf-8")
+    assert text.startswith("\ufeffVaqt;Kompyuter") and "Kingston" in text and "begona" in text
+    status, _, body = _raw(cfg, "/api/report.csv?kind=audit", owner)
+    assert status == 200 and "Qurilmani rad etdi" in body.decode()
+    assert _raw(cfg, "/api/report.csv?kind=xyz", owner)[0] == 400
+    assert _raw(cfg, "/api/report.csv?kind=events")[0] == 401                 # kirishsiz yo'q
+
+
+def test_csv_formula_injection_escaped():
+    from deviceguard.server import to_csv
+    text = to_csv("files", [{"path": "=HYPERLINK(\"http://x\")", "name": "+cmd", "size": 5}]).decode()
+    assert "'=HYPERLINK" in text and "'+cmd" in text and ";5;" in text
+
+
+def test_file_activity_reaches_report(env):
+    cfg, srv, store, agent, _ = env
+    sid = store.session_start(FLASH, ["E:\\"])
+    store.file_event(sid, "COPIED_TO_USB", "C:\\docs\\maosh.xlsx", "E:\\maosh.xlsx", 1234, "ab" * 32)
+    store.file_event(sid, "USB_DELETED", "E:\\eski.txt")
+    agent.sync_once()
+    agent.sync_once()                                   # qayta yuborilsa ham takrorlanmaydi
+    owner = _login(cfg)
+    _, rep, _ = _req(cfg, "/api/report", cookie=owner)
+    files = rep["files"]
+    assert len(files) == 2 and rep["totals"]["to_usb"] == 1
+    f = next(x for x in files if x["action"] == "COPIED_TO_USB")
+    assert f["path"].endswith("maosh.xlsx") and f["size"] == 1234 and f["vid"] == "0951" and f["host"] == store.host
+    status, _, body = _raw(cfg, "/api/report.csv?kind=files", owner)
+    assert status == 200 and "Kompyuterdan fleshkaga nusxalandi" in body.decode()
+    # boshqa admin bu kompyuterni (va uning fayllarini) ko'rmaydi
+    other = _register(cfg, "ikkinchi")
+    _, rep_o, _ = _req(cfg, "/api/report", cookie=other)
+    assert rep_o["files"] == [] and rep_o["computers"] == []
+    assert not any(a["admin"] == "admin" for a in rep_o["audit"])

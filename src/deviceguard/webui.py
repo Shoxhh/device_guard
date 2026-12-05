@@ -62,6 +62,26 @@ a{color:var(--accent)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16.5px;letter-spacing:-.01em}
 .logo .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:grid;place-items:center;color:#fff}
 @media (max-width:860px){#login{grid-template-columns:1fr}#login .hero{display:none}}
+/* hisobotlar */
+.rfilters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.rfilters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.rfilters input,.rfilters select{font:inherit;font-size:14px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);min-width:150px}
+.rstats{grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0}
+.rsec{margin-top:16px}
+.rsec header .btn{padding:5px 10px;font-size:13px}
+.more{padding:10px 18px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+td.path{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.print-head{display:none}
+@media print{
+  .snow,.sidebar,.topbar,#mobnav,.rfilters,.noprint,.drawer,.drawer-bg,.toast{display:none!important}
+  body{background:#fff!important;color:#000}
+  #app.shell{display:block!important}.content{margin:0!important}main{padding:0!important;max-width:none}
+  [data-view]:not([data-view="reports"]){display:none!important}
+  .card,.stat{box-shadow:none!important;break-inside:avoid;border-color:#ccc}
+  .print-head{display:block;margin-bottom:12px}
+  td.path{white-space:normal;max-width:none}
+}
+
 /* qishki fon: CSS bilan yog'ayotgan qor (tashqi rasm yo'q) */
 :root{--bg:#eef4fa;--snow:rgba(148,190,226,.75)}
 :root[data-theme=dark]{--bg:#0a1220;--snow:rgba(255,255,255,.55)}
@@ -275,6 +295,8 @@ a.btn{text-decoration:none;color:inherit}
  <symbol id="i-groups" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></g></symbol>
  <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></g></symbol>
  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></g></symbol>
+ <symbol id="i-report" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 17v-3M12 17v-6M16 17v-2"/></g></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -410,6 +432,38 @@ a.btn{text-decoration:none;color:inherit}
           <div class="empty" id="eventsEmpty" hidden><svg width="40" height="40"><use href="#i-list"/></svg><div class="big">Hodisa yo'q</div>Filtr bo'yicha hech narsa topilmadi</div></div>
       </div>
 
+      <!-- HISOBOTLAR -->
+      <div data-view="reports" hidden>
+        <div class="print-head"><h1 style="margin:0">DeviceGuard hisoboti</h1><div id="rPrintSub"></div></div>
+        <div class="card noprint"><div class="pad"><div class="rfilters">
+          <label>Davr<select id="rPeriod"><option value="1">Bugun</option><option value="7" selected>Oxirgi 7 kun</option>
+            <option value="30">Oxirgi 30 kun</option><option value="90">Oxirgi 90 kun</option><option value="c">Boshqa sana</option></select></label>
+          <label id="rFromBox" hidden>Boshlanish<input type="date" id="rFrom"></label>
+          <label id="rToBox" hidden>Tugash<input type="date" id="rTo"></label>
+          <label>Guruh<select id="rGroup"><option value="">Barcha guruhlar</option></select></label>
+          <label>Kompyuter<select id="rAgent"><option value="">Barcha kompyuterlar</option></select></label>
+          <button class="btn primary" id="rShow" type="button">Ko'rsatish</button>
+          <span class="sp" style="flex:1"></span>
+          <button class="btn" id="rPrint" type="button"><svg class="ico"><use href="#i-report"/></svg>Chop etish / PDF</button>
+        </div></div></div>
+        <div class="grid stats rstats" id="rStats"></div>
+        <div class="card rsec"><header><h2>Kompyuterlar bo'yicha</h2><span class="sp"></span><a class="btn noprint" data-csv="computers"><svg class="ico"><use href="#i-down"/></svg>Excel (CSV)</a></header>
+          <div class="tw"><table><thead><tr><th>Kompyuter</th><th>Guruh</th><th>Foydalanuvchi</th><th>Hodisalar</th><th>Ulanishlar</th><th>Begona</th><th>Bloklangan</th><th>Ruxsat / rad</th><th>Oxirgi aloqa</th></tr></thead>
+          <tbody id="rPcs"></tbody></table></div></div>
+        <div class="card rsec"><header><h2>Eng ko'p uchragan begona qurilmalar</h2></header>
+          <div class="tw"><table><thead><tr><th>Qurilma</th><th>VID:PID</th><th>Klass</th><th>Marta</th><th>Kompyuterlar</th><th>Bloklangan</th></tr></thead>
+          <tbody id="rDevs"></tbody></table></div></div>
+        <div class="card rsec"><header><h2>Fleshkadagi fayl faoliyati</h2><span class="count" id="rFilesN">0</span><span class="sp"></span><a class="btn noprint" data-csv="files"><svg class="ico"><use href="#i-down"/></svg>Excel (CSV)</a></header>
+          <div class="tw"><table><thead><tr><th>Vaqt</th><th>Kompyuter</th><th>Foydalanuvchi</th><th>Qurilma</th><th>Amal</th><th>Fayl</th><th>Hajmi</th></tr></thead>
+          <tbody id="rFiles"></tbody></table></div><div id="rFilesMore"></div></div>
+        <div class="card rsec"><header><h2>Adminlar amallari</h2><span class="count" id="rAuN">0</span><span class="sp"></span><a class="btn noprint" data-csv="audit"><svg class="ico"><use href="#i-down"/></svg>Excel (CSV)</a></header>
+          <div class="tw"><table><thead><tr><th>Vaqt</th><th>Admin</th><th>Amal</th><th>Obyekt</th><th>Tafsilot</th><th>IP</th></tr></thead>
+          <tbody id="rAudit"></tbody></table></div><div id="rAuMore"></div></div>
+        <div class="card rsec"><header><h2>Hodisalar</h2><span class="count" id="rEvN">0</span><span class="sp"></span><a class="btn noprint" data-csv="events"><svg class="ico"><use href="#i-down"/></svg>Excel (CSV)</a></header>
+          <div class="tw"><table><thead><tr><th>Vaqt</th><th>Kompyuter</th><th>Hodisa</th><th>Qurilma</th><th>VID:PID</th><th>Xavf</th><th>Natija</th><th>Foydalanuvchi</th></tr></thead>
+          <tbody id="rEvents"></tbody></table></div><div id="rEvMore"></div></div>
+      </div>
+
       <!-- GURUHLAR -->
       <div data-view="groups" hidden>
         <div class="card" style="margin-bottom:16px"><header><h2>Yangi kompyuterni qanday ulash mumkin</h2></header>
@@ -506,6 +560,7 @@ const VIEWS = [
   {id:"approvals", label:"Tasdiq so'rovlari", short:"Tasdiqlar", icon:"i-bell"},
   {id:"computers", label:"Kompyuterlar",     short:"Kompyuter", icon:"i-pc"},
   {id:"events",    label:"Hodisalar",        short:"Hodisalar", icon:"i-list"},
+  {id:"reports",   label:"Hisobotlar",       short:"Hisobot",   icon:"i-report"},
   {id:"groups",    label:"Guruhlar va ulanish", short:"Guruhlar", icon:"i-key"},
   {id:"admins",    label:"Adminlar",         short:"Adminlar",  icon:"i-groups"},
   {id:"profile",   label:"Profil va parol",  short:"Profil",    icon:"i-user"},
@@ -553,7 +608,7 @@ function buildNav(){
   const mk = (v, mobile) => h("button",{class:"nav",type:"button","data-v":v.id,onclick:()=>go(v.id)},
     svg(v.icon), h("span",{}, mobile ? v.short : v.label), h("span",{class:"n",hidden:true,"data-n":v.id}));
   $("nav").replaceChildren(...VIEWS.map(v=>mk(v,false)));
-  $("mobnav").replaceChildren(...VIEWS.filter(v=>v.id!=="admins"&&v.id!=="events").map(v=>mk(v,true)));
+  $("mobnav").replaceChildren(...VIEWS.filter(v=>v.id!=="admins"&&v.id!=="events"&&v.id!=="reports").map(v=>mk(v,true)));
   syncOwnerNav();
 }
 function isOwner(){ return data && data.role === "owner"; }
@@ -567,6 +622,7 @@ function go(v, keepHash){
   if (!keepHash) setHash();
   if (v==="profile" && data && !$("aUser").value) $("aUser").value = data.admin;
   if (v==="admins") loadAdmins();
+  if (v==="reports") initReport();
   if (v==="profile") loadMe();
   window.scrollTo(0,0);
 }
@@ -837,6 +893,94 @@ async function loadAgent(id, quiet){
 }
 function closeDrawer(silent){ openAgent=null; $("drawer").classList.remove("open"); $("drawerBg").classList.remove("open");
   if (!silent) setHash(); }
+/* hisobotlar */
+const AUDIT = {login:"Panelga kirdi",logout:"Chiqdi",login_failed:"Kirish rad etildi",register:"Ro'yxatdan o'tdi",
+  decide_a:"Qurilmaga ruxsat berdi",decide_w:"Ruxsat + fayl kuzatuvi",decide_d:"Qurilmani rad etdi",forget:"Kompyuterni o'chirdi",
+  group_create:"Guruh yaratdi",group_rename:"Guruh nomini o'zgartirdi",group_delete:"Guruhni o'chirdi",move:"Kompyuterni ko'chirdi",
+  code_new:"Ulanish kodi oldi",code_revoke:"Kodni bekor qildi",enroll:"Kompyuter ulandi",account:"Login/parolni o'zgartirdi",
+  admin_update:"Adminni o'zgartirdi",tg_link:"Telegramni uladi",tg_reset:"Telegram orqali tikladi",report:"Hisobot yuklab oldi"};
+const FILEACT = {USB_CREATED:"Fleshkaga yozildi",USB_MODIFIED:"Fleshkada o'zgartirildi",USB_DELETED:"Fleshkadan o'chirildi",
+  USB_RENAMED:"Nomi o'zgartirildi",COPIED_TO_HOST:"Fleshkadan kompyuterga nusxalandi",COPIED_TO_USB:"Kompyuterdan fleshkaga nusxalandi"};
+const SHOW = 300;
+let rInit = false, rLast = null;
+function size(n){ if(n==null) return "–"; const u=["B","KB","MB","GB"]; let i=0; while(n>=1024&&i<3){n/=1024;i++;} return (i?n.toFixed(1):n)+" "+u[i]; }
+function dayStart(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function rQuery(){
+  const p = $("rPeriod").value; let from, to;
+  if (p==="c"){ from = $("rFrom").value ? dayStart($("rFrom").value+"T00:00") : dayStart(Date.now()-6*864e5);
+    to = $("rTo").value ? new Date(dayStart($("rTo").value+"T00:00").getTime()+864e5) : new Date(); }
+  else from = dayStart(Date.now()-(Number(p)-1)*864e5);          // "to" yo'q: server hozirgi vaqtni oladi
+  const q = new URLSearchParams({from:from.toISOString()});
+  if (to) q.set("to", to.toISOString());
+  if ($("rGroup").value) q.set("group",$("rGroup").value);
+  if ($("rAgent").value) q.set("agent",$("rAgent").value);
+  return q;
+}
+function rFillSelects(){
+  if (!data) return;
+  const g = $("rGroup").value, a = $("rAgent").value;
+  $("rGroup").replaceChildren(h("option",{value:""},"Barcha guruhlar"),
+    ...(data.groups||[]).filter(x=>isOwner()||x.mine).map(x=>h("option",{value:x.id},x.name+(isOwner()&&!x.mine?" ("+x.owner_name+")":""))));
+  $("rAgent").replaceChildren(h("option",{value:""},"Barcha kompyuterlar"),
+    ...(data.agents||[]).filter(x=>!g||String(x.group_id)===g).map(x=>h("option",{value:x.id},x.host||x.id)));
+  $("rGroup").value = g; $("rAgent").value = [...$("rAgent").options].some(o=>o.value===a) ? a : "";
+}
+function initReport(){
+  rFillSelects();
+  if (!rInit){ rInit = true;
+    $("rPeriod").addEventListener("change", ()=>{ const c=$("rPeriod").value==="c"; $("rFromBox").hidden=!c; $("rToBox").hidden=!c; if(!c) loadReport(); });
+    $("rGroup").addEventListener("change", ()=>{ rFillSelects(); loadReport(); });
+    $("rAgent").addEventListener("change", loadReport);
+    $("rShow").addEventListener("click", loadReport);
+    $("rPrint").addEventListener("click", ()=>window.print());
+  }
+  loadReport();
+}
+function more(el, shown, total, truncated){
+  el.replaceChildren(); if (total > shown || truncated)
+    el.append(h("div",{class:"more"}, "Ekranda "+shown+" tasi ko'rsatildi"+(truncated?" (5000 tadan ko'p)":", jami "+total)+". To'liq ro'yxat uchun Excel (CSV) ni yuklab oling."));
+}
+async function loadReport(){
+  const q = rQuery();
+  for (const a of document.querySelectorAll("[data-csv]")){ const qq = new URLSearchParams(q); qq.set("kind",a.dataset.csv);
+    a.href = "/api/report.csv?"+qq; a.setAttribute("download",""); }
+  let r; try { r = await api("/api/report?"+q); } catch(e){ if (e.message!=="401") toast("Xato: "+e.message); return; }
+  rLast = r; const t = r.totals;
+  const gname = $("rGroup").selectedOptions[0].textContent, pc = $("rAgent").selectedOptions[0].textContent;
+  $("rPrintSub").textContent = fmt(r.from)+" — "+fmt(r.to)+" · "+gname+" · "+pc+" · tayyorladi: "+(data?data.admin:"");
+  const st = (ic, cls, k, v) => h("div",{class:"stat"}, h("div",{class:"ic "+cls}, svg(ic)), h("div",{}, h("div",{class:"k"},k), h("div",{class:"v"},v)));
+  $("rStats").replaceChildren(
+    st("i-pc","blue","Faol kompyuterlar", h("span",{}, String(t.active), h("small",{}," / "+t.computers))),
+    st("i-activity","green","Hodisalar / ulanishlar", h("span",{}, String(t.events), h("small",{}," / "+t.connected))),
+    st("i-alert","red","Begona / bloklangan", h("span",{}, String(t.unknown), h("small",{}," / "+t.blocked))),
+    st("i-usb","orange","Fayllar: fleshkaga / undan", h("span",{}, String(t.to_usb), h("small",{}," / "+t.from_usb))));
+  $("rPcs").replaceChildren(...(r.computers.length ? r.computers.map(c => h("tr",{},
+    h("td",{},h("b",{},c.host||c.id)), h("td",{},c.group_name||"–"), h("td",{},c.username||"–"), h("td",{},c.events),
+    h("td",{},c.connected), h("td",{}, c.unknown ? h("span",{class:"badge b-warn"},c.unknown) : "0"), h("td",{},c.blocked),
+    h("td",{},c.approved+" / "+c.denied), h("td",{title:fmt(c.last_seen)},ago(c.last_seen)))) : [h("tr",{},h("td",{colspan:9,class:"muted"},"Kompyuter yo'q"))]));
+  $("rDevs").replaceChildren(...(r.devices.length ? r.devices.map(d => h("tr",{},
+    h("td",{},d.name||"?"), h("td",{},vp(d)), h("td",{},d.class||""), h("td",{},d.n), h("td",{},d.computers), h("td",{},d.blocked||0)))
+    : [h("tr",{},h("td",{colspan:6,class:"muted"},"Bu davrda begona qurilma bo'lmagan"))]));
+  $("rFilesN").textContent = r.files.length;
+  $("rFiles").replaceChildren(...(r.files.length ? r.files.slice(0,SHOW).map(f => h("tr",{},
+    h("td",{},fmt(f.ts)), h("td",{},f.host||""), h("td",{},f.username||""), h("td",{},(f.name||"?")+" ",vp(f)),
+    h("td",{},FILEACT[f.action]||f.action), h("td",{class:"path mono",title:(f.path||"")+(f.dest_path?" → "+f.dest_path:"")},
+      f.path||"", f.dest_path?" → "+f.dest_path:""), h("td",{},size(f.size))))
+    : [h("tr",{},h("td",{colspan:7,class:"muted"},"Fayl faoliyati yo'q. U faqat \"Ruxsat + fayllarni kuzatish\" berilgan qurilmalar uchun yoziladi."))]));
+  more($("rFilesMore"), Math.min(SHOW,r.files.length), r.files.length, r.files_truncated);
+  $("rEvN").textContent = r.events.length;
+  $("rEvents").replaceChildren(...(r.events.length ? r.events.slice(0,SHOW).map(e => h("tr",{},
+    h("td",{},fmt(e.ts)), h("td",{},e.host||""), h("td",{},EVENT[e.event]||e.event), h("td",{},e.name||"?"), h("td",{},vp(e)),
+    h("td",{},e.event==="DEVICE_DISCONNECTED"?"–":sev(e.severity)), h("td",{title:e.action||""},act(e.action)), h("td",{},e.username||"")))
+    : [h("tr",{},h("td",{colspan:8,class:"muted"},"Bu davrda hodisa yo'q"))]));
+  more($("rEvMore"), Math.min(SHOW,r.events.length), r.events.length, r.events_truncated);
+  $("rAuN").textContent = r.audit.length;
+  $("rAudit").replaceChildren(...(r.audit.length ? r.audit.slice(0,SHOW).map(a => h("tr",{},
+    h("td",{},fmt(a.ts)), h("td",{},a.admin||"–"), h("td",{}, a.action==="login_failed" ? h("span",{class:"badge b-bad"},AUDIT[a.action]) : (AUDIT[a.action]||a.action)),
+    h("td",{},a.target||""), h("td",{class:"wrap"},a.detail||""), h("td",{class:"mono"},a.ip||"")))
+    : [h("tr",{},h("td",{colspan:6,class:"muted"},"Bu davrda amal yo'q"))]));
+  more($("rAuMore"), Math.min(SHOW,r.audit.length), r.audit.length, r.audit_truncated);
+}
 $("dClose").addEventListener("click", ()=>closeDrawer());
 $("drawerBg").addEventListener("click", ()=>closeDrawer());
 document.addEventListener("keydown", e => { if (e.key==="Escape") closeDrawer(); });

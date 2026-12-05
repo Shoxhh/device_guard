@@ -112,6 +112,7 @@ class Store:
         self._lock = threading.Lock()
         self.host = socket.gethostname()
         self.listeners: list = []     # record() dan keyin chaqiriladi (masalan veb-panelga yuborish)
+        self.file_listeners: list = []  # file_event() dan keyin (fayl faoliyati veb-panelga)
 
     # --- whitelist ---
     def is_whitelisted(self, dev: Device) -> bool:
@@ -255,6 +256,19 @@ class Store:
             self.db.execute(
                 "INSERT INTO file_events (session_id, timestamp, action, path, dest_path, size, sha256) "
                 "VALUES (?,?,?,?,?,?,?)", (session_id, now(), action, path, dest_path, size, sha256))
+            ses = self.db.execute("SELECT * FROM sessions WHERE id=?", (session_id,)).fetchone()
+        if not self.file_listeners:
+            return
+        entry = {"timestamp": now(), "session": session_id, "action": action, "path": path, "dest_path": dest_path,
+                 "size": size, "sha256": sha256}
+        if ses is not None:
+            entry.update(vid=ses["vid"], pid=ses["pid"], serial=ses["serial"], name=ses["name"],
+                         user=ses["username"], started_at=ses["started_at"])
+        for fn in self.file_listeners:
+            try:
+                fn(entry)
+            except Exception:
+                logging.getLogger(__name__).exception("fayl hodisasi tinglovchisida xato")
 
     def sessions(self, since: Optional[timedelta] = None, device: Optional[str] = None) -> list:
         """device: "VID:PID" yoki "VID:PID:SERIAL"."""

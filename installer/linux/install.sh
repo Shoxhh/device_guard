@@ -45,7 +45,24 @@ case "$SERVER" in https://*|http://*) ;; *) die "--server https:// bilan boshlan
 [ -d /sys/bus/usb/devices ] || die "/sys/bus/usb topilmadi"
 
 say "Python tekshirilmoqda"
-command -v python3 >/dev/null 2>&1 || die "python3 topilmadi (Ubuntu/Debian: sudo apt install python3)"
+# paket menejeri orqali o'rnatish (yangi o'rnatilgan tizimda paketlar ro'yxati bo'sh bo'lishi mumkin)
+APT_UPDATED=""
+pkg_install() {
+    if command -v apt-get >/dev/null 2>&1; then
+        [ -n "$APT_UPDATED" ] || { say "Paketlar ro'yxati yangilanmoqda (apt-get update)"; apt-get update -qq >/dev/null || true; APT_UPDATED=1; }
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@" >/dev/null
+    elif command -v dnf >/dev/null 2>&1; then dnf install -y -q "$@" >/dev/null
+    elif command -v yum >/dev/null 2>&1; then yum install -y -q "$@" >/dev/null
+    elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive --quiet install "$@" >/dev/null
+    elif command -v pacman >/dev/null 2>&1; then pacman -S --noconfirm --needed python >/dev/null
+    else return 1
+    fi
+}
+if ! command -v python3 >/dev/null 2>&1; then
+    say "python3 o'rnatilmoqda"
+    pkg_install python3 || true
+    command -v python3 >/dev/null 2>&1 || die "python3 topilmadi va o'rnatib bo'lmadi. Uni qo'lda o'rnating"
+fi
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' \
     || die "Python 3.9 yoki yangirog'i kerak, hozirgisi: $(python3 -V 2>&1)"
 
@@ -56,7 +73,7 @@ fi
 if ! python3 -m venv "$PREFIX/venv" 2>/dev/null; then
     if command -v apt-get >/dev/null 2>&1; then
         say "python3-venv o'rnatilmoqda"
-        apt-get install -y python3-venv >/dev/null || apt-get install -y "python3.$(python3 -c 'import sys;print(sys.version_info[1])')-venv"
+        pkg_install python3-venv || pkg_install "python3.$(python3 -c 'import sys;print(sys.version_info[1])')-venv"
         python3 -m venv "$PREFIX/venv"
     else
         die "python3 -m venv ishlamadi. python3-venv paketini o'rnating"

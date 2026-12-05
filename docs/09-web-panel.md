@@ -188,3 +188,22 @@ Server `deviceguard-<versiya>-linux.tar.gz` ni o'sha `downloads` papkasidan bera
 `install.sh`: `/opt/deviceguard` (venv), `/etc/deviceguard/config.yaml` va `/var/lib/deviceguard` (faqat root, kalit 0600),
 `deviceguard.service` (systemd). Boshlang'ich rejim `alert`: bloklash sinovdan keyin `--mode block` bilan yoqiladi.
 O'chirish: arxivdagi `sudo ./deviceguard/uninstall.sh` (`--purge` config va kalitni ham o'chiradi).
+
+
+## Hisobotlar
+
+"Hisobotlar" sahifasida davr, guruh va kompyuterni tanlab quyidagilarni ko'rasiz va yuklab olasiz:
+
+| Bo'lim | Nima bor | Yuklab olish |
+|---|---|---|
+| Kompyuterlar bo'yicha | hodisalar, ulanishlar, begona, bloklangan, ruxsat/rad soni | `kind=computers` |
+| Begona qurilmalar | eng ko'p uchragan 20 ta begona qurilma | — |
+| Fayl faoliyati | fleshkaga yozilgan, undan nusxalangan, o'chirilgan fayllar (hajmi, SHA-256) | `kind=files` |
+| Hodisalar | barcha USB hodisalari | `kind=events` |
+| Adminlar amallari | kim, qachon, qaysi IP dan nima qildi | `kind=audit` |
+
+CSV fayllar Excel'da to'g'ridan-to'g'ri ochiladi (`;` ajratgich, UTF-8). "Chop etish / PDF" tugmasi sahifani
+menyusiz chop etadi; brauzerda "PDF sifatida saqlash" ni tanlang.
+
+Fayl faoliyati faqat "Ruxsat + fayllarni kuzatish" berilgan qurilmalar uchun yoziladi. Ekranda har bo'limdan
+300 tagacha qator ko'rinadi, CSV da 5000 tagacha.
