@@ -90,3 +90,36 @@ def test_report_html_escapes(tmp_path):
     store.file_event(sid, "USB_CREATED", "/m/<script>alert(1)</script>.txt")
     html = report.to_html(report.collect(store))
     assert "<script>" not in html and "&lt;script&gt;" in html
+
+
+def test_move_to_trash_is_deletion(env):
+    a, store, sess, usb, host, ended = env
+    (usb / "rasm.jpeg").write_bytes(b"\xff\xd8" + b"r" * 500)
+    assert wait_for(lambda: ("USB_CREATED", "rasm.jpeg", "") in actions(store, sess))
+    trash = usb / ".Trash-1000" / "files"
+    trash.mkdir(parents=True)
+    (usb / ".Trash-1000" / "info").mkdir()
+    time.sleep(0.5)                                                           # kuzatuvchi yangi papkani ko'rsin
+    (usb / ".Trash-1000" / "info" / "rasm.jpeg.trashinfo").write_text("[Trash Info]")
+    (usb / "rasm.jpeg").rename(trash / "rasm.jpeg")                          # fayl menejerida "o'chirish"
+    wait_for(lambda: any(x[0] == "USB_DELETED" for x in actions(store, sess)))
+    # savat papkasi endi yaratilgan bo'lsa watchdog "deleted" deydi, avvaldan bo'lsa "moved" -> ikkalasi ham o'chirish
+    assert any(x[:2] == ("USB_DELETED", "rasm.jpeg") for x in actions(store, sess))
+    time.sleep(0.8)
+    names = [x[1] for x in actions(store, sess)]
+    assert "rasm.jpeg.trashinfo" not in names and ("USB_RENAMED", "rasm.jpeg", "rasm.jpeg") not in actions(store, sess)
+
+
+def test_root_watches_all_homes(monkeypatch, tmp_path):
+    import sys
+    from deviceguard import audit
+    if sys.platform == "win32":
+        pytest.skip("Linux uchun")
+    homes = tmp_path / "home"
+    for u in ("kali", "ali"):
+        (homes / u / "Downloads").mkdir(parents=True)
+    real = audit.Path
+    monkeypatch.setattr(audit.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(audit, "Path", lambda p="": homes if p == "/home" else real(p))
+    paths = audit.default_host_paths()
+    assert str(homes / "kali" / "Downloads") in paths and str(homes / "ali" / "Downloads") in paths

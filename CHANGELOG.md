@@ -15,7 +15,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versiyalash: [SemVer](h
   guruh va kompyuter o'zgarishlari, parol almashtirish, kompyuter ulanishi, hisobot yuklab olish. Oddiy admin faqat
   o'z amallarini, bosh admin hammasini ko'radi
 - **Fayl faoliyati serverga**: agent fleshkadagi fayl hodisalarini (yozildi, nusxalandi, o'chirildi; hajmi, SHA-256)
-  ham panelga yuboradi (`files` jadvali). Eski server bu maydonni e'tiborsiz qoldiradi
+  ham panelga yuboradi (`files` jadvali). Eski server bu maydonni e'tiborsiz qoldiradi. Savatga o'chirish
+  (.Trash, $RECYCLE.BIN) endi "o'chirildi" deb yoziladi; Linux xizmati (root) barcha /home/* papkalarini kuzatadi
 - **Linux agenti o'rnatuvchisi** (Ubuntu 22.04/24.04, Debian 12, Kali, Mint): `deviceguard-<versiya>-linux.tar.gz`,
   `sudo ./deviceguard/install.sh --code XXXX-XXXX`. systemd xizmati, `/etc/deviceguard` va `/var/lib/deviceguard`
   faqat root uchun (kalit 0600), boshlang'ich rejim `alert`. Kerak bo'lsa python3 va python3-venv ni o'zi o'rnatadi
