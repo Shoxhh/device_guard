@@ -428,6 +428,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 55%,transparen
 .isec h2{font-size:clamp(26px,3.6vw,40px);letter-spacing:-.02em;margin:0 0 10px;text-align:center}
 .isec .sub{color:var(--muted);text-align:center;max-width:620px;margin:0 auto 42px;font-size:16.5px}
 .eyebrow{display:block;text-align:center;color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-bottom:10px}
+.hin{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}.hin+.hin{animation-delay:.15s}
 .rev{opacity:0;transform:translateY(26px);transition:opacity .8s,transform .8s cubic-bezier(.2,.7,.2,1)}
 .rev.in{opacity:1;transform:none}
 /* sinov maydoni */
@@ -520,7 +521,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 55%,transparen
 
   <div class="wrap">
     <section class="ihero" id="iNima">
-      <div class="rev">
+      <div class="hin">
         <span class="pill"><i></i>Windows va Linux uchun · real vaqt himoya</span>
         <h1>Kompyuteringizga <span class="grad">begona USB</span> kira olmaydi: <span class="rot" id="rot"></span></h1>
         <p class="lead">DeviceGuard har bir ulangan flesh, tashqi disk va klaviaturani tekshiradi. Ishonchli ro'yxatda bo'lmasa, uni to'xtatadi va sizga darhol xabar beradi. Hammasi bitta oddiy panelda.</p>
@@ -534,7 +535,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 55%,transparen
           <span><svg class="ico"><use href="#i-check"/></svg>Telegram ogohlantirish</span>
         </div>
       </div>
-      <div class="rev">
+      <div class="hin">
         <div class="stage" id="stage" aria-hidden="true">
           <div class="chip c1"><i></i>Ishonchli: Kingston</div>
           <div class="chip c2"><i></i>Begona klaviatura</div>
@@ -1576,6 +1577,7 @@ refresh();
 
   function start(){
     qa(".rev", intro).forEach(el => io.observe(el));
+    setTimeout(()=>qa('.rev', intro).forEach(e=>e.classList.add('in')), 3500);
     if (started) return; started = true;
     typer(); stageLoop(); play("ok");
   }
