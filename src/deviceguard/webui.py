@@ -98,27 +98,6 @@ body{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 85%,#7fb3e0) 
 #login .hero small{color:#13406f;opacity:.8!important}
 @media (prefers-reduced-motion:reduce){.snow,#login .hero::before{animation:none}}
 
-/* milliy mavzu: o'zbek naqshi (suzana yulduzi), feruza va oltin ranglar. Qor o'rniga sekin siljiydigan naqsh */
-:root{--bg:#f4efe2;--accent:#0a6fb8;--accent-2:#0fb5c4;--accent-soft:#e0f3f6;--gold:#c9961a;--snow:rgba(201,150,26,.28)}
-:root[data-theme=dark]{--bg:#06182e;--accent:#2ee6d6;--accent-2:#5ff0e3;--accent-soft:#0c2b3f;--accent-ink:#06182e;--gold:#f5c542;--snow:rgba(245,197,66,.22)}
-body{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,#0fb5c4) 0,var(--bg) 420px) fixed var(--bg)}
-.snow,#login .hero::before{
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M32 4l7 17 18 2-14 12 5 18-16-10-16 10 5-18L7 23l18-2z' fill='none' stroke='%23f5c542' stroke-width='1.4'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%230fb5c4'/%3E%3C/svg%3E");
-  background-size:64px 64px;animation:uzpat 60s linear infinite;opacity:.35}
-@keyframes uzpat{from{background-position:0 0}to{background-position:128px 128px}}
-#login .hero{background:linear-gradient(165deg,#041a33 0,#0a4f8f 50%,#0fb5c4 100%)}
-#login .hero::before{opacity:.5;animation-duration:40s}
-#login .hero::after{height:150px;bottom:0;
-  background:
-   radial-gradient(34px 60px at 50% 100%,#f5c542 98%,transparent 100%),
-   radial-gradient(60% 100% at 50% 100%,rgba(6,24,46,.55) 60%,transparent 61%);}
-.logo .mark{background:linear-gradient(135deg,#f5c542,#c9961a);color:#06182e}
-.sidebar{border-right:2px solid var(--gold)}
-.topbar{border-bottom:2px solid var(--gold)}
-.card,.stat{border-top:2px solid color-mix(in srgb,var(--gold) 60%,var(--line))}
-.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:var(--gold)}
-@media (prefers-reduced-motion:reduce){.snow,#login .hero::before{animation:none}}
-
 
 /* karkas */
 .shell{display:grid;grid-template-columns:var(--side) 1fr;min-height:100vh}
@@ -293,6 +272,216 @@ a.btn{text-decoration:none;color:inherit}
   .row2{grid-template-columns:1fr}
 }
 @media (max-width:480px){.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:12px;gap:10px}.stat .ic{display:none}.stat .v{font-size:23px}}
+
+/* ===== DeviceGuard: ko'k + kumush mavzu (fayl oxirida, shuning uchun hamma narsani bosib o'tadi) ===== */
+:root{
+  --bg:#e9eff8;--panel:rgba(255,255,255,.82);--panel-2:#eef3fa;--hover:#e3ecf8;--line:#cdd7e6;
+  --text:#0d1b33;--muted:#5b6b86;--accent:#1d63e8;--accent-2:#38a8ff;--accent-soft:#dcebff;--accent-ink:#fff;
+  --silver:linear-gradient(135deg,#ffffff 0%,#dfe6f1 35%,#b8c4d6 60%,#f3f6fb 100%);
+  --metal:linear-gradient(135deg,#f7f9fc,#c5d0e0 50%,#eef2f8);
+  --glow:0 0 0 1px rgba(29,99,232,.15),0 12px 34px rgba(29,99,232,.16);
+  --shadow:0 1px 0 rgba(255,255,255,.9) inset,0 8px 28px rgba(26,52,98,.10);--radius:16px;
+}
+:root[data-theme=dark]{
+  --bg:#050b17;--panel:rgba(16,28,52,.72);--panel-2:#0d1830;--hover:#15233f;--line:#25365a;
+  --text:#e8eefb;--muted:#92a3c4;--accent:#5aa9ff;--accent-2:#9fd2ff;--accent-soft:#12284a;--accent-ink:#06101f;
+  --silver:linear-gradient(135deg,#f2f6fc 0%,#b9c6dc 45%,#8796b1 70%,#e3eaf6 100%);
+  --metal:linear-gradient(135deg,#dfe7f4,#8b9ab6 55%,#c9d4e8);
+  --glow:0 0 0 1px rgba(90,169,255,.28),0 12px 40px rgba(60,140,255,.22);
+  --shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 34px rgba(0,0,0,.45);
+}
+body{background:var(--bg) fixed;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+/* jonli fon: sekin suzuvchi ko'k nur + nozik to'r */
+.snow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:1;animation:none;overflow:hidden;
+  background:
+   linear-gradient(rgba(29,99,232,.05) 1px,transparent 1px) 0 0/44px 44px,
+   linear-gradient(90deg,rgba(29,99,232,.05) 1px,transparent 1px) 0 0/44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 20%,#000 30%,transparent 80%)}
+.snow::before,.snow::after{content:"";position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:.55;animation:drift 26s ease-in-out infinite alternate}
+.snow::before{left:-15vmax;top:-20vmax;background:radial-gradient(circle,#4c8dff,transparent 65%)}
+.snow::after{right:-18vmax;bottom:-25vmax;background:radial-gradient(circle,#b9c7de,transparent 65%);animation-duration:34s}
+:root[data-theme=dark] .snow::before{background:radial-gradient(circle,#1f5fe0,transparent 65%);opacity:.5}
+:root[data-theme=dark] .snow::after{background:radial-gradient(circle,#51648a,transparent 65%);opacity:.4}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+
+.logo .mark{background:var(--silver);color:#143a86;box-shadow:0 2px 10px rgba(29,99,232,.35),0 0 0 1px rgba(255,255,255,.6) inset}
+.logo{background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text}
+.logo .mark{-webkit-text-fill-color:initial}
+
+/* yon panel: shishasimon */
+.sidebar{background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 70%,var(--accent-soft)));backdrop-filter:blur(16px);border-right:1px solid var(--line)}
+.nav{position:relative;transition:background .2s,color .2s,transform .2s}
+.nav:hover{transform:translateX(3px)}
+.nav.on{background:linear-gradient(90deg,var(--accent-soft),transparent);color:var(--accent);font-weight:600}
+.nav.on::before{content:"";position:absolute;left:-12px;top:20%;bottom:20%;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(var(--accent-2),var(--accent));box-shadow:0 0 12px var(--accent)}
+.avatar{background:var(--silver);color:#143a86}
+.topbar{background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.topbar h1{background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.live{background:var(--panel);backdrop-filter:blur(8px)}
+.live .dot.on{animation:ping 2s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 7px transparent}}
+
+/* kartalar: kumush hoshiya + jonli kirish */
+.card,.stat,.req,.kv div,.modal,.tgbox{background:var(--panel);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:var(--shadow);border-top:1px solid color-mix(in srgb,#fff 55%,var(--line))}
+.card,.stat{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.stats .stat:nth-child(2){animation-delay:.07s}.stats .stat:nth-child(3){animation-delay:.14s}.stats .stat:nth-child(4){animation-delay:.21s}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}}
+.stat{position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.stat::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,var(--accent-soft),transparent 70%);opacity:.9}
+.stat:hover,.card.grp:hover,.req:hover{transform:translateY(-4px);box-shadow:var(--glow)}
+.stat .ic{background:var(--silver)!important;color:var(--accent)!important;box-shadow:0 1px 0 #fff inset,0 4px 12px rgba(29,99,232,.2)}
+.stat .ic.red{color:var(--bad)!important}.stat .ic.green{color:var(--ok)!important}.stat .ic.orange{color:var(--warn)!important}
+.stat .v{background:linear-gradient(180deg,var(--text),color-mix(in srgb,var(--text) 55%,var(--accent)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.stat.alert .v{background:none;-webkit-text-fill-color:var(--bad)}
+.card>header{background:linear-gradient(90deg,color-mix(in srgb,var(--accent-soft) 60%,transparent),transparent 70%)}
+.card>header h2{letter-spacing:-.01em}
+
+/* tugmalar */
+.btn{background:var(--panel);border-color:var(--line);position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(29,99,232,.15)}
+.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent) 60%,#1446b8);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(29,99,232,.38),0 1px 0 rgba(255,255,255,.35) inset}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+.btn.primary:hover::after{transform:translateX(120%)}
+:root[data-theme=dark] .btn.primary{color:#04101f}
+.badge{backdrop-filter:blur(4px)}
+.b-CRITICAL,.b-bad{animation:none}
+
+/* jadvallar */
+th{background:linear-gradient(180deg,var(--panel-2),transparent);color:var(--muted)}
+tbody tr{transition:background .15s}
+tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+.pcico{background:var(--silver);color:var(--accent)}
+.chart .a{background:linear-gradient(180deg,var(--accent-2),var(--accent));opacity:.9;transition:filter .2s,transform .2s;transform-origin:bottom}
+.chart .col:hover .a{filter:brightness(1.15) drop-shadow(0 0 6px var(--accent))}
+.chart .b{background:linear-gradient(180deg,#ff8a9b,var(--bad))}
+.chart .col{animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{transform:scaleY(0)}}
+.codebox{background:linear-gradient(135deg,var(--accent-soft),transparent);border-style:solid;border-color:var(--line)}
+.codebox .code{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.drawer,.drawer .dh{background:color-mix(in srgb,var(--bg) 92%,var(--accent-soft))}
+.seg button.on{background:var(--silver);color:#143a86}
+.search input:focus,.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+
+/* kirish sahifasi */
+#login{background:transparent}
+#login .hero{background:linear-gradient(160deg,#030a1a 0%,#0b2a66 45%,#1d63e8 100%);position:relative;overflow:hidden;isolation:isolate}
+#login .hero::before{content:"";position:absolute;inset:0;z-index:-1;animation:none;opacity:1;
+  background:radial-gradient(circle at 80% 15%,rgba(185,199,222,.35),transparent 40%),
+  linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/38px 38px,linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px) 0 0/38px 38px}
+#login .hero::after{content:"";position:absolute;width:520px;height:520px;right:-180px;bottom:-200px;border-radius:50%;z-index:-1;left:auto;
+  border:1px solid rgba(255,255,255,.25);box-shadow:0 0 0 70px rgba(255,255,255,.04),0 0 0 140px rgba(255,255,255,.03);background:none;height:520px;animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#login .hero h2{font-size:34px;background:linear-gradient(90deg,#fff,#c9d6ec);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#login .hero small{color:#c9d6ec}
+#login .hero .logo{color:#fff;-webkit-text-fill-color:#fff}
+#login .side{background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(10px)}
+#login form{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:34px 30px;box-shadow:var(--glow);animation:rise .7s both}
+#backIntro{margin-top:14px;background:none;border:0;color:var(--muted);cursor:pointer;width:100%}
+#backIntro:hover{color:var(--accent)}
+
+/* ===== TANISHTIRUV SAHIFASI ===== */
+#intro{position:relative;color:var(--text)}
+#intro .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.inav{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px) saturate(1.5);background:color-mix(in srgb,var(--bg) 72%,transparent);border-bottom:1px solid var(--line)}
+.inav .wrap{display:flex;align-items:center;gap:22px;height:66px}
+.inav nav{display:flex;gap:6px;margin-left:auto}
+.inav nav a{padding:8px 13px;border-radius:9px;color:var(--muted);text-decoration:none;font-weight:500;transition:.2s}
+.inav nav a:hover{background:var(--hover);color:var(--text)}
+@media(max-width:760px){.inav nav{display:none}.inav .wrap>.btn.primary{margin-left:auto}}
+.ihero{padding:76px 0 40px;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+@media(max-width:900px){.ihero{grid-template-columns:1fr;padding-top:40px}}
+.pill{display:inline-flex;gap:8px;align-items:center;padding:6px 13px;border-radius:999px;background:var(--silver);color:#143a86;font-weight:600;font-size:13px;box-shadow:0 2px 10px rgba(29,99,232,.15)}
+.pill i{width:8px;height:8px;border-radius:50%;background:#16a34a;animation:ping 2s infinite}
+.ihero h1{font-size:clamp(32px,4.6vw,52px);line-height:1.06;letter-spacing:-.03em;margin:18px 0 16px}
+.grad{background:linear-gradient(90deg,var(--accent),var(--accent-2) 50%,#9aa9c4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.rot{display:inline;border-right:3px solid var(--accent);padding-right:4px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{border-color:transparent}}
+.ihero p.lead{font-size:18px;color:var(--muted);max-width:560px;margin:0 0 26px}
+.ictas{display:flex;gap:12px;flex-wrap:wrap}
+.btn.lg{padding:13px 24px;font-size:15.5px;border-radius:12px}
+.trust{display:flex;gap:22px;margin-top:30px;flex-wrap:wrap;color:var(--muted);font-size:13.5px}
+.trust span{display:flex;align-items:center;gap:7px}
+.trust svg{color:var(--accent)}
+/* sahna: kompyuter + USB */
+.stage{position:relative;aspect-ratio:1/.92;border-radius:28px;background:linear-gradient(160deg,var(--panel),color-mix(in srgb,var(--accent-soft) 70%,transparent));border:1px solid var(--line);box-shadow:var(--glow);overflow:hidden;backdrop-filter:blur(14px)}
+.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,rgba(56,168,255,.28),transparent 55%)}
+.pcbox{position:absolute;left:50%;top:13%;transform:translateX(-50%);width:62%}
+.pcbox .scr{aspect-ratio:16/10;border-radius:14px 14px 4px 4px;background:linear-gradient(160deg,#0b1d44,#14397f);border:5px solid #aeb9cc;box-shadow:0 0 0 1px #fff inset,0 20px 40px rgba(10,30,80,.35);position:relative;overflow:hidden;display:grid;place-items:center;color:#fff}
+.pcbox .base{height:12px;width:122%;margin-left:-11%;border-radius:0 0 14px 14px;background:var(--metal);box-shadow:0 8px 18px rgba(10,30,80,.25)}
+.scan{position:absolute;left:0;right:0;height:34%;background:linear-gradient(180deg,transparent,rgba(120,200,255,.45),transparent);animation:scan 2.4s linear infinite}
+@keyframes scan{from{top:-34%}to{top:100%}}
+.verdict{position:relative;z-index:1;text-align:center;font-weight:700;transition:.3s}
+.verdict svg{width:44px;height:44px;display:block;margin:0 auto 6px}
+.verdict small{display:block;font-weight:500;opacity:.8;font-size:12px}
+.verdict.ok{color:#6ff0b4}.verdict.bad{color:#ff8da0}.verdict.wait{color:#bcd8ff}
+.usb{position:absolute;left:50%;bottom:4%;width:64px;transform:translateX(-50%);transition:transform 1s cubic-bezier(.3,.8,.2,1)}
+.usb .body{height:74px;border-radius:10px 10px 14px 14px;background:var(--silver);border:1px solid #9aa8c0;box-shadow:0 8px 18px rgba(10,30,80,.3);position:relative}
+.usb .body::after{content:"";position:absolute;left:14px;right:14px;top:14px;height:8px;border-radius:4px;background:#1d63e8;opacity:.8}
+.usb .plug{height:26px;margin:0 12px;background:linear-gradient(180deg,#e8eef8,#9aa8c0);border-radius:4px 4px 0 0}
+.stage.go .usb{transform:translate(-50%,-62px)}
+.chip{position:absolute;padding:8px 13px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);font-size:12.5px;font-weight:600;display:flex;gap:7px;align-items:center;animation:bob 5s ease-in-out infinite;backdrop-filter:blur(10px)}
+.chip.c1{left:4%;bottom:7%}.chip.c2{right:4%;bottom:7%;animation-delay:-1.5s}.chip.c3{right:5%;top:3%;animation-delay:-3s}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--ok)}.chip.c2 i{background:var(--bad)}.chip.c3 i{background:var(--accent)}
+@keyframes bob{50%{transform:translateY(-9px)}}
+/* bo'limlar */
+.isec{padding:78px 0}
+.isec h2{font-size:clamp(26px,3.6vw,40px);letter-spacing:-.02em;margin:0 0 10px;text-align:center}
+.isec .sub{color:var(--muted);text-align:center;max-width:620px;margin:0 auto 42px;font-size:16.5px}
+.eyebrow{display:block;text-align:center;color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-bottom:10px}
+.rev{opacity:0;transform:translateY(26px);transition:opacity .8s,transform .8s cubic-bezier(.2,.7,.2,1)}
+.rev.in{opacity:1;transform:none}
+/* sinov maydoni */
+.sim{display:grid;grid-template-columns:.9fr 1.1fr;gap:20px}
+@media(max-width:860px){.sim{grid-template-columns:1fr}}
+.sim .picks{display:grid;gap:12px;align-content:start}
+.pick{display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--panel);cursor:pointer;transition:.25s;font:inherit;color:var(--text)}
+.pick:hover{transform:translateX(5px);box-shadow:var(--glow)}
+.pick.on{border-color:var(--accent);box-shadow:var(--glow);background:linear-gradient(90deg,var(--accent-soft),var(--panel))}
+.pick .em{width:46px;height:46px;border-radius:13px;background:var(--silver);display:grid;place-items:center;font-size:22px;flex:none}
+.pick b{display:block}.pick small{color:var(--muted)}
+.flow{padding:24px;border-radius:20px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);min-height:330px}
+.flow ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.flow li{display:flex;gap:13px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--panel-2);border:1px solid transparent;opacity:.35;transform:translateX(-8px);transition:.45s}
+.flow li.show{opacity:1;transform:none;border-color:var(--line)}
+.flow li .n{width:26px;height:26px;border-radius:50%;background:var(--silver);color:#143a86;font-weight:700;display:grid;place-items:center;flex:none;font-size:13px}
+.flow li.bad .n{background:linear-gradient(135deg,#ffb3bf,#e0334f);color:#fff}
+.flow li.good .n{background:linear-gradient(135deg,#9af0c6,#0f9f62);color:#fff}
+.flow li small{display:block;color:var(--muted)}
+/* qadamlar */
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;position:relative}
+@media(max-width:900px){.steps4{grid-template-columns:1fr 1fr}}@media(max-width:520px){.steps4{grid-template-columns:1fr}}
+.st4{padding:24px 20px;border-radius:20px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);position:relative;transition:.3s}
+.st4:hover{transform:translateY(-6px);box-shadow:var(--glow)}
+.st4 .big{font-size:44px;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--accent-2),var(--accent) 55%,#7f90ad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.st4 h3{margin:10px 0 6px}.st4 p{margin:0;color:var(--muted)}
+/* imkoniyatlar */
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:900px){.feat{grid-template-columns:1fr 1fr}}@media(max-width:560px){.feat{grid-template-columns:1fr}}
+.ft{padding:24px;border-radius:20px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);transition:.3s;position:relative;overflow:hidden}
+.ft::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(56,168,255,.22),transparent 55%);opacity:0;transition:.3s}
+.ft:hover::before{opacity:1}.ft:hover{transform:translateY(-6px);box-shadow:var(--glow)}
+.ft .ic2{width:50px;height:50px;border-radius:15px;background:var(--silver);display:grid;place-items:center;color:var(--accent);margin-bottom:14px;box-shadow:0 1px 0 #fff inset,0 6px 14px rgba(29,99,232,.2)}
+.ft .ic2 .ico{width:26px;height:26px}.ft h3{margin:0 0 6px;position:relative}.ft p{margin:0;color:var(--muted);position:relative}
+/* platformalar + FAQ */
+.plat{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.plat div{padding:14px 24px;border-radius:14px;background:var(--silver);color:#143a86;font-weight:700;box-shadow:var(--shadow)}
+.faq{max-width:760px;margin:0 auto;display:grid;gap:12px}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 18px;transition:.2s}
+.faq details[open]{box-shadow:var(--glow);border-color:var(--accent)}
+.faq summary{cursor:pointer;font-weight:600;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{margin:0 0 16px;color:var(--muted)}
+.cta{margin:20px 0 70px;padding:54px 24px;border-radius:30px;text-align:center;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#0a1f4f,#1d63e8 60%,#8da0c4);box-shadow:var(--glow)}
+.cta::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 4l6 15 16 2-12 11 4 16-14-9-14 9 4-16L6 21l16-2z' fill='none' stroke='white' stroke-opacity='.14'/%3E%3C/svg%3E");animation:uzpat 50s linear infinite}
+@keyframes uzpat{to{background-position:112px 112px}}
+.cta *{position:relative}.cta h2{color:#fff;margin:0 0 10px;font-size:clamp(24px,3.4vw,36px)}.cta p{opacity:.9;margin:0 0 24px}
+.cta .btn{background:var(--silver);color:#0d2d6b;border:0;font-weight:700}
+.ifoot{text-align:center;color:var(--muted);padding:0 0 40px;font-size:13.5px}
+.ifoot .strip{height:14px;margin-bottom:16px;border-radius:7px;opacity:.7;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M14 1l3 6-3 6-3-6z' fill='none' stroke='%23778bb0' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rev{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -320,6 +509,104 @@ a.btn{text-decoration:none;color:inherit}
  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
+
+<div id="intro" hidden>
+  <header class="inav"><div class="wrap">
+    <div class="logo"><span class="mark"><svg class="ico"><use href="#i-shield"/></svg></span>DeviceGuard</div>
+    <nav><a href="#iNima">Nima bu</a><a href="#iSinov">Sinab ko'ring</a><a href="#iQanday">Qanday ishlaydi</a><a href="#iImkon">Imkoniyatlar</a><a href="#iSavol">Savollar</a></nav>
+    <button class="btn ghost icon" id="introTheme" type="button" title="Kun / tun" aria-label="Mavzuni almashtirish"><svg class="ico"><use href="#i-moon"/></svg></button>
+    <button class="btn primary" type="button" data-enter>Panelga kirish</button>
+  </div></header>
+
+  <div class="wrap">
+    <section class="ihero" id="iNima">
+      <div class="rev">
+        <span class="pill"><i></i>Windows va Linux uchun · real vaqt himoya</span>
+        <h1>Kompyuteringizga <span class="grad">begona USB</span> kira olmaydi: <span class="rot" id="rot"></span></h1>
+        <p class="lead">DeviceGuard har bir ulangan flesh, tashqi disk va klaviaturani tekshiradi. Ishonchli ro'yxatda bo'lmasa, uni to'xtatadi va sizga darhol xabar beradi. Hammasi bitta oddiy panelda.</p>
+        <div class="ictas">
+          <button class="btn primary lg" type="button" data-enter>Panelga kirish</button>
+          <a class="btn lg" href="#iSinov">Qanday ishlashini ko'rish</a>
+        </div>
+        <div class="trust">
+          <span><svg class="ico"><use href="#i-check"/></svg>Tashqi kutubxonasiz</span>
+          <span><svg class="ico"><use href="#i-check"/></svg>HTTPS himoyasi</span>
+          <span><svg class="ico"><use href="#i-check"/></svg>Telegram ogohlantirish</span>
+        </div>
+      </div>
+      <div class="rev">
+        <div class="stage" id="stage" aria-hidden="true">
+          <div class="chip c1"><i></i>Ishonchli: Kingston</div>
+          <div class="chip c2"><i></i>Begona klaviatura</div>
+          <div class="chip c3"><i></i>Hodisa jurnali yozildi</div>
+          <div class="pcbox"><div class="scr"><div class="scan"></div>
+            <div class="verdict wait" id="verdict"><svg><use href="#i-shield"/></svg><span id="vText">Kutilmoqda</span><small id="vSub">USB ulanishi kutilmoqda</small></div></div><div class="base"></div></div>
+          <div class="usb"><div class="plug"></div><div class="body"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="isec" id="iSinov">
+      <span class="eyebrow">Jonli namuna</span>
+      <h2>O'zingiz sinab ko'ring</h2>
+      <p class="sub">Qurilmani tanlang. DeviceGuard uni qadamma-qadam qanday tekshirishini ko'rasiz. Bu namuna, haqiqiy ma'lumot emas.</p>
+      <div class="sim rev">
+        <div class="picks" id="picks">
+          <button class="pick on" type="button" data-k="ok"><span class="em">💾</span><span><b>Xodimning ishonchli fleshkasi</b><small>Whitelistda bor</small></span></button>
+          <button class="pick" type="button" data-k="unk"><span class="em">🔌</span><span><b>Noma'lum fleshka</b><small>Yo'lda topib olingan</small></span></button>
+          <button class="pick" type="button" data-k="bad"><span class="em">⌨️</span><span><b>Soxta klaviatura (BadUSB)</b><small>Fleshka klaviatura bo'lib ko'rinadi</small></span></button>
+        </div>
+        <div class="flow"><ol id="flow"></ol></div>
+      </div>
+    </section>
+
+    <section class="isec" id="iQanday">
+      <span class="eyebrow">4 qadamda</span>
+      <h2>Qanday ishlaydi</h2>
+      <p class="sub">O'rnatish bir necha daqiqa oladi, keyin DeviceGuard o'zi ishlaydi.</p>
+      <div class="steps4">
+        <div class="st4 rev"><div class="big">01</div><h3>Guruh yarating</h3><p>Masalan "Buxgalteriya". Har guruhga alohida ulanish kodi beriladi.</p></div>
+        <div class="st4 rev"><div class="big">02</div><h3>O'rnating</h3><p>Kompyuterga DeviceGuard'ni o'rnating va kodni kiriting. Keyingi → Keyingi → Tayyor.</p></div>
+        <div class="st4 rev"><div class="big">03</div><h3>Kuzating</h3><p>Barcha kompyuterlar, qurilmalar va hodisalar panelda real vaqtda ko'rinadi.</p></div>
+        <div class="st4 rev"><div class="big">04</div><h3>Qaror qiling</h3><p>Begona qurilma uchun bir bosishda "Ruxsat" yoki "Rad etish". Telegramga xabar keladi.</p></div>
+      </div>
+    </section>
+
+    <section class="isec" id="iImkon">
+      <span class="eyebrow">Imkoniyatlar</span>
+      <h2>Kerakli hamma narsa bir joyda</h2>
+      <p class="sub">Murakkab sozlamalarsiz, tushunarli va tez.</p>
+      <div class="feat" id="feat">
+        <div class="ft rev"><div class="ic2"><svg class="ico"><use href="#i-usb"/></svg></div><h3>Qurilmani aniqlash</h3><p>Flesh, disk va klaviatura: nomi, VID:PID, seriya raqami va klassigacha.</p></div>
+        <div class="ft rev"><div class="ic2"><svg class="ico"><use href="#i-shield"/></svg></div><h3>Avtomatik bloklash</h3><p>Begona qurilma admin qarorigacha to'xtatib turiladi.</p></div>
+        <div class="ft rev"><div class="ic2"><svg class="ico"><use href="#i-bell"/></svg></div><h3>Telegram xabari</h3><p>Xavfli hodisa bo'lsa, telefoningizga darhol bildirishnoma keladi.</p></div>
+        <div class="ft rev"><div class="ic2"><svg class="ico"><use href="#i-groups"/></svg></div><h3>Guruhlar va adminlar</h3><p>Har bir admin faqat o'z guruhini ko'radi. Bosh admin hammasini boshqaradi.</p></div>
+        <div class="ft rev"><div class="ic2"><svg class="ico"><use href="#i-report"/></svg></div><h3>Hisobot, PDF va Excel</h3><p>Davr, guruh yoki kompyuter bo'yicha hisobot. CSV yuklab olish mumkin.</p></div>
+        <div class="ft rev"><div class="ic2"><svg class="ico"><use href="#i-key"/></svg></div><h3>Ulanish kodi</h3><p>Kalitni ko'chirish shart emas. Kod bilan kompyuter guruhga o'zi qo'shiladi.</p></div>
+      </div>
+      <div class="plat rev" style="margin-top:34px"><div>🪟 Windows</div><div>🐧 Linux (Ubuntu, Debian)</div><div>🌐 Brauzerdan boshqarish</div></div>
+    </section>
+
+    <section class="isec" id="iSavol">
+      <span class="eyebrow">Savollar</span>
+      <h2>Ko'p so'raladigan savollar</h2>
+      <p class="sub"></p>
+      <div class="faq rev">
+        <details><summary>DeviceGuard kompyuterni sekinlashtiradimi?</summary><p>Yo'q. Agent yengil ishlaydi va faqat qurilma ulanganda tekshiradi.</p></details>
+        <details><summary>Ma'lumotlarim qayerda saqlanadi?</summary><p>Hodisalar sizning o'zingizning serveringizdagi bazada saqlanadi. Uchinchi tomonga yuborilmaydi.</p></details>
+        <details><summary>Telegram shartmi?</summary><p>Yo'q. Telegram faqat xabarnoma va parolni tiklash uchun. Panelning o'zi Telegramsiz ham ishlaydi.</p></details>
+        <details><summary>Ro'yxatdan qanday o'taman?</summary><p>Kirish sahifasida "Ro'yxatdan o'tish" bor (bosh admin ruxsat bergan bo'lsa). Yoki bosh admin sizga hisob ochadi.</p></details>
+      </div>
+    </section>
+
+    <section class="cta rev">
+      <h2>Qurilmalaringizni bugunoq himoyalang</h2>
+      <p>Panelga kiring, birinchi guruhni yarating va kompyuterni ulang.</p>
+      <button class="btn lg" type="button" data-enter>Panelga kirish →</button>
+    </section>
+    <footer class="ifoot"><div class="strip"></div>DeviceGuard · boshqaruv paneli · Xavfsizlik, ishonch, osoyishtalik</footer>
+  </div>
+</div>
 
 <div id="login" hidden>
   <div class="hero">
@@ -349,6 +636,7 @@ a.btn{text-decoration:none;color:inherit}
       <div class="switch" id="forgotRow" hidden><button class="link" type="button" id="forgotBtn">Login yoki parolni unutdim</button></div>
       <div class="switch" id="lSwitch" hidden><span id="lSwitchText">Hisobingiz yo'qmi?</span>
         <button class="link" type="button" id="lSwitchBtn">Ro'yxatdan o'tish</button></div>
+      <button type="button" id="backIntro">← DeviceGuard haqida</button>
     </form>
     <form id="forgotForm" hidden autocomplete="off">
       <div class="logo"><span class="mark"><svg class="ico"><use href="#i-shield"/></svg></span>DeviceGuard</div>
@@ -661,8 +949,10 @@ async function api(path, body){
   return j;
 }
 
-function showLogin(){ clearInterval(timer); timer=null; $("app").hidden=true; $("login").hidden=false; closeDrawer(true); $("u").focus(); }
-function showApp(){ $("login").hidden=true; $("app").hidden=false; if(!timer) timer=setInterval(refresh,5000); }
+function showLogin(){ clearInterval(timer); timer=null; $("app").hidden=true; closeDrawer(true);
+  if (window.introVisible && introVisible()){ $("login").hidden=true; $("intro").hidden=false; introStart(); }
+  else { $("intro").hidden=true; $("login").hidden=false; $("u").focus(); } }
+function showApp(){ $("intro").hidden=true; $("login").hidden=true; $("app").hidden=false; if(!timer) timer=setInterval(refresh,5000); }
 
 /* Telegram orqali raqamni tasdiqlash: havola -> botga raqam -> kod */
 let pub = {registration:false, telegram:false};
@@ -1192,6 +1482,105 @@ buildNav();
   if (pc) openAgent = decodeURIComponent(pc);
 })();
 refresh();
+
+/* ===== tanishtiruv sahifasi ===== */
+(function(){
+  const intro = document.getElementById("intro");
+  if (!intro) return;
+  const q = (s,r)=> (r||document).querySelector(s), qa = (s,r)=> [...(r||document).querySelectorAll(s)];
+  let started = false;
+
+  window.introVisible = ()=> !sessionStorage.getItem("dgIntroSeen") && location.hash !== "#kirish";
+  function enter(){
+    sessionStorage.setItem("dgIntroSeen","1");
+    intro.hidden = true; document.getElementById("login").hidden = false;
+    window.scrollTo(0,0);
+    const u = document.getElementById("u"); if (u) u.focus();
+  }
+  qa("[data-enter]", intro).forEach(b => b.addEventListener("click", enter));
+  const back = document.getElementById("backIntro");
+  if (back) back.addEventListener("click", ()=>{
+    sessionStorage.removeItem("dgIntroSeen"); document.getElementById("login").hidden = true; intro.hidden = false; window.scrollTo(0,0); start(); });
+
+  /* kun/tun: asosiy mavzu tugmasi bilan bir xil */
+  q("#introTheme").addEventListener("click", ()=>{
+    const t = document.getElementById("themeTop"); if (t) t.click();
+    else { const r = document.documentElement; r.dataset.theme = r.dataset.theme==="dark" ? "light" : "dark"; try{localStorage.setItem("dg-theme", r.dataset.theme);}catch(e){} }
+  });
+
+  /* silliq skroll (CSP/hash bilan to'qnashmasligi uchun) */
+  qa('.inav nav a, .ictas a', intro).forEach(a => a.addEventListener("click", e=>{
+    const t = q(a.getAttribute("href")); if (t){ e.preventDefault(); t.scrollIntoView({behavior:"smooth", block:"start"}); } }));
+
+  /* sarlavhadagi yozuv */
+  const words = ["real vaqtda ushlanadi","bir soniyada bloklanadi","adminga xabar beriladi","izsiz qolmaydi"];
+  function typer(){
+    const el = q("#rot"); let w=0, c=0, del=false;
+    (function tick(){
+      const s = words[w];
+      el.textContent = s.slice(0,c);
+      if (!del && c===s.length){ del=true; return setTimeout(tick,1500); }
+      if (del && c===0){ del=false; w=(w+1)%words.length; }
+      c += del ? -1 : 1;
+      setTimeout(tick, del ? 28 : 65);
+    })();
+  }
+
+  /* hero sahnasi: USB ulanadi -> tekshiriladi -> qaror */
+  function stageLoop(){
+    const st = q("#stage"), v = q("#verdict"), t = q("#vText"), sub = q("#vSub");
+    const ic = v.querySelector("use");
+    const set = (cls,txt,s,icon)=>{ v.className="verdict "+cls; t.textContent=txt; sub.textContent=s; ic.setAttribute("href",icon); };
+    const seq = [["wait","Tekshirilmoqda…","VID:PID va seriya raqami o'qilmoqda","#i-activity"],
+                 ["ok","Ruxsat etildi","Ishonchli ro'yxatda","#i-check"],
+                 ["wait","Tekshirilmoqda…","Qurilma klassi tahlil qilinmoqda","#i-activity"],
+                 ["bad","Bloklandi","Begona qurilma, admin xabardor","#i-x"]];
+    let i=0;
+    (function run(){
+      st.classList.remove("go"); set("wait","Kutilmoqda","USB ulanishi kutilmoqda","#i-shield");
+      setTimeout(()=>{ st.classList.add("go"); set(...seq[i%4]); },900);
+      setTimeout(()=>set(...seq[(i%4)+1 > 3 ? 3 : (i%4)+1]),2600);
+      i += 2;
+      setTimeout(run, 6200);
+    })();
+  }
+
+  /* sinov maydoni */
+  const FLOWS = {
+    ok:[["Qurilma ulandi","Kingston DataTraveler 32GB, VID:PID 0951:1666"],["Whitelist tekshiruvi","Qurilma ishonchli ro'yxatda topildi","good"],
+        ["Natija: RUXSAT","Hodisa jurnalga INFO sifatida yozildi","good"]],
+    unk:[["Qurilma ulandi","Noma'lum flesh, VID:PID 058F:6387"],["Whitelist tekshiruvi","Ro'yxatda yo'q","bad"],
+        ["Qurilma to'xtatildi","Admin qarorigacha foydalanib bo'lmaydi","bad"],["Telegramga xabar yuborildi","Admin panelda 'Ruxsat' yoki 'Rad etish' ni bosadi"],["Hodisa yozildi","Xavf darajasi: HIGH"]],
+    bad:[["Qurilma ulandi","Flesh o'zini klaviatura deb tanishtirdi"],["Klass tekshiruvi","Disk + HID klaviatura aralash: BadUSB belgisi","bad"],
+        ["Darhol bloklandi","Buyruq yuborishdan oldin to'xtatildi","bad"],["Admin ogohlantirildi","Telegram + panelda qizil belgi"],["Hodisa yozildi","Xavf darajasi: CRITICAL"]]
+  };
+  let simTimer=[];
+  function play(k){
+    simTimer.forEach(clearTimeout); simTimer=[];
+    const ol = q("#flow"); ol.replaceChildren();
+    FLOWS[k].forEach((s,i)=>{
+      const li = document.createElement("li"); if (s[2]) li.className = s[2];
+      const n = document.createElement("span"); n.className="n"; n.textContent=i+1;
+      const d = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small");
+      b.textContent = s[0]; sm.textContent = s[1]; d.append(b,sm); li.append(n,d); ol.append(li);
+      simTimer.push(setTimeout(()=>li.classList.add("show"), 350 + i*750));
+    });
+  }
+  qa(".pick", intro).forEach(b => b.addEventListener("click", ()=>{
+    qa(".pick",intro).forEach(x=>x.classList.toggle("on", x===b)); play(b.dataset.k); }));
+
+  /* ko'ringanda paydo bo'lish + kartada kursor nuri */
+  const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target);} }),{threshold:.12});
+  qa(".ft", intro).forEach(c => c.addEventListener("pointermove", e=>{
+    const r=c.getBoundingClientRect(); c.style.setProperty("--mx",(e.clientX-r.left)+"px"); c.style.setProperty("--my",(e.clientY-r.top)+"px"); }));
+
+  function start(){
+    qa(".rev", intro).forEach(el => io.observe(el));
+    if (started) return; started = true;
+    typer(); stageLoop(); play("ok");
+  }
+  window.introStart = start;
+})();
 </script>
 </body>
 </html>
