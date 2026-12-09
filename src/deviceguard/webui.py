@@ -98,6 +98,27 @@ body{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 85%,#7fb3e0) 
 #login .hero small{color:#13406f;opacity:.8!important}
 @media (prefers-reduced-motion:reduce){.snow,#login .hero::before{animation:none}}
 
+/* milliy mavzu: o'zbek naqshi (suzana yulduzi), feruza va oltin ranglar. Qor o'rniga sekin siljiydigan naqsh */
+:root{--bg:#f4efe2;--accent:#0a6fb8;--accent-2:#0fb5c4;--accent-soft:#e0f3f6;--gold:#c9961a;--snow:rgba(201,150,26,.28)}
+:root[data-theme=dark]{--bg:#06182e;--accent:#2ee6d6;--accent-2:#5ff0e3;--accent-soft:#0c2b3f;--accent-ink:#06182e;--gold:#f5c542;--snow:rgba(245,197,66,.22)}
+body{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,#0fb5c4) 0,var(--bg) 420px) fixed var(--bg)}
+.snow,#login .hero::before{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M32 4l7 17 18 2-14 12 5 18-16-10-16 10 5-18L7 23l18-2z' fill='none' stroke='%23f5c542' stroke-width='1.4'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%230fb5c4'/%3E%3C/svg%3E");
+  background-size:64px 64px;animation:uzpat 60s linear infinite;opacity:.35}
+@keyframes uzpat{from{background-position:0 0}to{background-position:128px 128px}}
+#login .hero{background:linear-gradient(165deg,#041a33 0,#0a4f8f 50%,#0fb5c4 100%)}
+#login .hero::before{opacity:.5;animation-duration:40s}
+#login .hero::after{height:150px;bottom:0;
+  background:
+   radial-gradient(34px 60px at 50% 100%,#f5c542 98%,transparent 100%),
+   radial-gradient(60% 100% at 50% 100%,rgba(6,24,46,.55) 60%,transparent 61%);}
+.logo .mark{background:linear-gradient(135deg,#f5c542,#c9961a);color:#06182e}
+.sidebar{border-right:2px solid var(--gold)}
+.topbar{border-bottom:2px solid var(--gold)}
+.card,.stat{border-top:2px solid color-mix(in srgb,var(--gold) 60%,var(--line))}
+.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.snow,#login .hero::before{animation:none}}
+
 
 /* karkas */
 .shell{display:grid;grid-template-columns:var(--side) 1fr;min-height:100vh}
